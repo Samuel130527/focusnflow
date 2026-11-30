@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+
+import '../../services/auth_service.dart';
+import '../../app/app_theme.dart';
+import '../profile/profile_screen.dart';
+
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authService = AuthService();
+    final user = authService.currentUser;
+    final name = user?.displayName ?? 'Student';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('FocusNFlow'),
+        actions: [
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await authService.logout();
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Welcome, $name!',
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Let’s make today productive.',
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your Study Workspace',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Plan your studies, collaborate with friends '
+                      'and stay focused on your goals.',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              const Text(
+                'Quick Actions',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                children: const [
+                  _FeatureCard(
+                    icon: Icons.meeting_room_outlined,
+                    title: 'Study Rooms',
+                  ),
+                  _FeatureCard(
+                    icon: Icons.groups_outlined,
+                    title: 'Study Groups',
+                  ),
+                  _FeatureCard(
+                    icon: Icons.timer_outlined,
+                    title: 'Focus Timer',
+                  ),
+                  _FeatureCard(icon: Icons.auto_awesome, title: 'AI Planner'),
+                  _FeatureCard(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'My Schedule',
+                  ),
+                  _FeatureCard(icon: Icons.person_outline, title: 'My Profile'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+
+  const _FeatureCard({required this.icon, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Colors.white,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+
+        onTap: () {
+          if (title == 'My Profile') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProfileScreen()),
+            );
+          } else {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text('$title is coming soon')));
+          }
+        },
+
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 38, color: AppTheme.primary),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
