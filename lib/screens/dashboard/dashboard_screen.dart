@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../app/app_theme.dart';
 import '../profile/profile_screen.dart';
+import '../rooms/study_rooms_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -133,7 +134,12 @@ class _FeatureCard extends StatelessWidget {
           if (title == 'My Profile') {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
+          } else if (title == 'Study Rooms') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const StudyRoomsScreen()),
             );
           } else {
             ScaffoldMessenger.of(context)

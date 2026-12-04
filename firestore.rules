@@ -1,0 +1,65 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isRoomOperator() {
+      return signedIn()
+        && exists(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        ).data.enabled == true
+        && get(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        ).data.role == 'occupancy_operator';
+    }
+
+    // Student profiles
+    match /users/{userId} {
+      allow read: if signedIn()
+        && request.auth.uid == userId;
+
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.email
+          == request.auth.token.email;
+
+      allow delete: if false;
+    }
+
+    // Operator permissions
+    match /room_operators/{userId} {
+      allow read: if signedIn()
+        && request.auth.uid == userId;
+
+      allow write: if false;
+    }
+
+    // Study rooms
+    match /study_rooms/{roomId} {
+      allow read: if signedIn();
+
+      allow create, delete: if false;
+
+      allow update: if isRoomOperator()
+        && resource.data.isActive == true
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly(['occupied', 'updatedAt'])
+        && request.resource.data.occupied is int
+        && request.resource.data.occupied >= 0
+        && request.resource.data.occupied
+          <= resource.data.capacity
+        && request.resource.data.updatedAt
+          == request.time;
+    }
+  }
+}
