@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_theme.dart';
 import '../../models/study_group.dart';
 import '../../services/group_service.dart';
+import '../messages/group_chat_screen.dart';
 
 class GroupDetailsScreen extends StatefulWidget {
   final String groupId;
@@ -278,6 +279,33 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
         ),
 
         const SizedBox(height: 24),
+
+        if (group.isActive && group.hasValidMembership && isMember) ...[
+          ElevatedButton.icon(
+            onPressed: _isLoading
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => GroupChatScreen(
+                          groupId: group.id,
+                          groupName: group.name,
+                        ),
+                      ),
+                    );
+                  },
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: const Text('Open Group Chat'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+        ],
 
         if (isMember) ...[
           const Text(

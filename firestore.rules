@@ -212,6 +212,102 @@ service cloud.firestore {
 
       // Groups are deactivated instead of deleted.
       allow delete: if false;
+
+
+      // ==========================================
+      // WEEK 3: STUDY GROUP MESSAGING
+      // ==========================================
+
+      match /messages/{messageId} {
+
+        // Verify active group membership.
+        function isActiveGroupMember() {
+          let groupPath =
+            /databases/$(database)/documents/study_groups/$(groupId);
+
+          return signedIn()
+            && exists(groupPath)
+            && get(groupPath).data.isActive == true
+            && request.auth.uid
+              in get(groupPath).data.memberIds;
+        }
+
+        // Validate sender name against the student profile.
+        function validSenderName() {
+          let profilePath =
+            /databases/$(database)/documents/users/$(request.auth.uid);
+
+          let name = request.resource.data.senderName;
+
+          return name is string
+            && (
+              (
+                exists(profilePath)
+                && get(profilePath).data.get('fullName', '') is string
+                && get(profilePath).data.get('fullName', '')
+                  .matches('(?s).*\\S.*')
+                && name == get(profilePath).data.fullName
+              )
+              ||
+              (
+                (
+                  !exists(profilePath)
+                  ||
+                  !(get(profilePath).data.get('fullName', '') is string)
+                  ||
+                  (
+                    get(profilePath).data.get('fullName', '') is string
+                    && !get(profilePath).data.get('fullName', '')
+                      .matches('(?s).*\\S.*')
+                  )
+                )
+                && name == 'Student'
+              )
+            );
+        }
+
+        // Only active group members can read messages.
+        allow read: if isActiveGroupMember();
+
+        // Validate new messages.
+        allow create: if isActiveGroupMember()
+          && request.resource.data.keys().hasAll([
+            'senderId',
+            'senderName',
+            'text',
+            'createdAt',
+            'isDeleted'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'senderId',
+            'senderName',
+            'text',
+            'createdAt',
+            'isDeleted'
+          ])
+          && request.resource.data.senderId
+            == request.auth.uid
+          && validSenderName()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.text.matches('(?s).*\\S.*')
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.isDeleted == false;
+
+        // Only the original sender can soft-delete a message.
+        allow update: if isActiveGroupMember()
+          && resource.data.senderId == request.auth.uid
+          && resource.data.isDeleted == false
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['text', 'isDeleted'])
+          && request.resource.data.text == ''
+          && request.resource.data.isDeleted == true;
+
+        // Permanent message deletion is prohibited.
+        allow delete: if false;
+      }
     }
   }
 }
