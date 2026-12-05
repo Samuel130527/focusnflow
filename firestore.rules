@@ -61,5 +61,157 @@ service cloud.firestore {
         && request.resource.data.updatedAt
           == request.time;
     }
+
+    // Study groups
+    match /study_groups/{groupId} {
+
+      function isOwner() {
+        return signedIn()
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      function validGroup(data) {
+        return data.keys().hasAll([
+            'name',
+            'courseCode',
+            'description',
+            'ownerId',
+            'memberIds',
+            'maxMembers',
+            'memberCount',
+            'isActive',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'name',
+            'courseCode',
+            'description',
+            'ownerId',
+            'memberIds',
+            'maxMembers',
+            'memberCount',
+            'isActive',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 80
+          && data.courseCode is string
+          && data.courseCode.size() > 0
+          && data.courseCode.size() <= 20
+          && data.description is string
+          && data.description.size() <= 500
+          && data.ownerId is string
+          && data.ownerId.size() > 0
+          && data.memberIds is list
+          && data.maxMembers is int
+          && data.maxMembers >= 2
+          && data.maxMembers <= 20
+          && data.memberCount is int
+          && data.memberCount >= 1
+          && data.memberCount == data.memberIds.size()
+          && data.memberIds.toSet().size()
+            == data.memberIds.size()
+          && data.memberCount <= data.maxMembers
+          && data.ownerId in data.memberIds
+          && data.isActive is bool
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      function membershipFieldsOnly() {
+        return request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'memberIds',
+            'memberCount',
+            'updatedAt'
+          ]);
+      }
+
+      // A student can add only themselves.
+      function validJoin() {
+        return signedIn()
+          && resource.data.isActive == true
+          && membershipFieldsOnly()
+          && !(request.auth.uid in resource.data.memberIds)
+          && request.auth.uid
+            in request.resource.data.memberIds
+          && request.resource.data.memberIds.toSet()
+            == resource.data.memberIds.toSet()
+              .union([request.auth.uid].toSet())
+          && request.resource.data.memberCount
+            == resource.data.memberCount + 1;
+      }
+
+      // A non-owner member can remove only themselves.
+      function validLeave() {
+        return signedIn()
+          && membershipFieldsOnly()
+          && request.auth.uid != resource.data.ownerId
+          && request.auth.uid in resource.data.memberIds
+          && !(request.auth.uid
+            in request.resource.data.memberIds)
+          && request.resource.data.memberIds.toSet()
+            == resource.data.memberIds.toSet()
+              .difference([request.auth.uid].toSet())
+          && request.resource.data.memberCount
+            == resource.data.memberCount - 1;
+      }
+
+      // The owner can remove one existing member.
+      function validMemberRemoval() {
+        return isOwner()
+          && membershipFieldsOnly()
+          && request.resource.data.memberCount
+            == resource.data.memberCount - 1
+          && resource.data.memberIds.toSet().hasAll(
+            request.resource.data.memberIds.toSet()
+          )
+          && resource.data.ownerId
+            in request.resource.data.memberIds;
+      }
+
+      // The owner can deactivate the group.
+      function validClose() {
+        return isOwner()
+          && resource.data.isActive == true
+          && request.resource.data.isActive == false
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['isActive', 'updatedAt']);
+      }
+
+      // Authenticated students can browse groups.
+      allow read: if signedIn();
+
+      // The creator must be the first and only member.
+      allow create: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.ownerId
+          == request.auth.uid
+        && request.resource.data.memberIds
+          == [request.auth.uid]
+        && request.resource.data.memberCount == 1
+        && request.resource.data.isActive == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Validate every membership or status change.
+      allow update: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          validJoin()
+          || validLeave()
+          || validMemberRemoval()
+          || validClose()
+        );
+
+      // Groups are deactivated instead of deleted.
+      allow delete: if false;
+    }
   }
 }

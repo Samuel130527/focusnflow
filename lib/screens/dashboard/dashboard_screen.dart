@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../app/app_theme.dart';
 import '../profile/profile_screen.dart';
 import '../rooms/study_rooms_screen.dart';
+import '../groups/study_groups_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -140,6 +141,11 @@ class _FeatureCard extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const StudyRoomsScreen()),
+            );
+          } else if (title == 'Study Groups') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const StudyGroupsScreen()),
             );
           } else {
             ScaffoldMessenger.of(context)
