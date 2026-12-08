@@ -1,1 +1,56 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"focusnflow-gsu-2026","appId":"1:800602238535:android:91c2883ef101dc63de0b62","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"focusnflow-gsu-2026","configurations":{"android":"1:800602238535:android:91c2883ef101dc63de0b62","web":"1:800602238535:web:3e0238753ef76b7ade0b62","windows":"1:800602238535:web:b9a5a1f9743d79a1de0b62"}}}}}}
+﻿{
+    "flutter":  {
+                    "platforms":  {
+                                      "android":  {
+                                                      "default":  {
+                                                                      "projectId":  "focusnflow-gsu-2026",
+                                                                      "appId":  "1:800602238535:android:91c2883ef101dc63de0b62",
+                                                                      "fileOutput":  "android/app/google-services.json"
+                                                                  }
+                                                  },
+                                      "dart":  {
+                                                   "lib/firebase_options.dart":  {
+                                                                                     "projectId":  "focusnflow-gsu-2026",
+                                                                                     "configurations":  {
+                                                                                                            "android":  "1:800602238535:android:91c2883ef101dc63de0b62",
+                                                                                                            "web":  "1:800602238535:web:3e0238753ef76b7ade0b62",
+                                                                                                            "windows":  "1:800602238535:web:b9a5a1f9743d79a1de0b62"
+                                                                                                        }
+                                                                                 }
+                                               }
+                                  }
+                },
+    "functions":  [
+                      {
+                          "source":  "functions",
+                          "codebase":  "default",
+                          "disallowLegacyRuntimeConfig":  true,
+                          "ignore":  [
+                                         "node_modules",
+                                         ".git",
+                                         "firebase-debug.log",
+                                         "firebase-debug.*.log",
+                                         "*.local"
+                                     ]
+                      }
+                  ],
+    "emulators":  {
+                      "auth":  {
+                                   "port":  9099
+                               },
+                      "functions":  {
+                                        "port":  5001
+                                    },
+                      "firestore":  {
+                                        "port":  8080
+                                    },
+                      "ui":  {
+                                 "enabled":  true,
+                                 "port":  4000
+                             },
+                      "singleProjectMode":  true
+                  },
+    "firestore":  {
+                      "rules":  "firestore.rules"
+                  }
+}

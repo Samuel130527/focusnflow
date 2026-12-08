@@ -173,3 +173,40 @@ Soft deletion removes the original message content while retaining a deleted-mes
 Offline message queuing is not currently implemented. Additional database-level tests are required for unauthorized message updates, sender impersonation and cached-data protection after membership removal.
 
 The automated tests validate model logic rather than complete Firestore integration.
+
+## Study Session Scheduling and Firebase Emulator Testing
+
+**Testing date:** December 8, 2026
+
+### Implemented Features
+
+- Study session creation and scheduling.
+- Participant acceptance and decline.
+- Session revision and cancellation.
+- Client-side schedule conflict detection.
+- Cross-group schedule conflict checking.
+- Firebase Emulator Suite integration.
+- Separate local and production Firebase configurations.
+
+### Verified Results
+
+| Test | Result |
+|---|---|
+| Flutter static analysis | No issues found |
+| Automated Flutter tests | 78 passed |
+| Authentication Emulator startup | Passed |
+| Firestore Emulator startup | Passed |
+| Functions Emulator startup | Passed |
+| Local student registration | Passed |
+| Student dashboard navigation | Passed |
+| Local student profile creation | Passed |
+| Firestore profile persistence | Passed |
+
+### Current Limitations
+
+- Server-side schedule conflict prevention is pending.
+- Concurrent scheduling requests require additional testing.
+- Node.js 20 is currently used instead of the configured Node.js 24 runtime.
+- Cloud Functions business logic has not yet been implemented.
+- Production Cloud Functions deployment is pending.
+- Local unauthorized Firestore access tests remain pending.

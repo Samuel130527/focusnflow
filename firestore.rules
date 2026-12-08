@@ -308,6 +308,102 @@ service cloud.firestore {
         // Permanent message deletion is prohibited.
         allow delete: if false;
       }
+
+      // WEEK 3: STUDY SESSION SCHEDULING
+      match /sessions/{sessionId} {
+        function groupData() {
+          return get(/databases/$(database)/documents/study_groups/$(groupId)).data;
+        }
+        function isActiveMember() {
+          return signedIn() && groupData().isActive == true
+            && request.auth.uid in groupData().memberIds;
+        }
+        function isOrganizer() {
+          return signedIn() && resource.data.organizerId == request.auth.uid;
+        }
+        function validSession(d) {
+          let fields = ['groupId', 'title', 'description', 'location',
+            'organizerId', 'startTime', 'endTime', 'participantIds',
+            'acceptedIds', 'declinedIds', 'status', 'revision', 'createdAt', 'updatedAt'];
+          return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+            && d.groupId == groupId
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+            && d.title.matches('(?s).*\\S.*')
+            && d.description is string && d.description.size() <= 500
+            && d.location is string && d.location.size() > 0 && d.location.size() <= 150
+            && d.location.matches('(?s).*\\S.*')
+            && d.organizerId is string
+            && d.startTime is timestamp && d.endTime is timestamp
+            && d.endTime - d.startTime >= duration.value(15, 'm')
+            && d.endTime - d.startTime <= duration.value(4, 'h')
+            && d.participantIds is list && d.participantIds.size() >= 1
+            && d.participantIds.size() <= 20
+            && d.participantIds.toSet().size() == d.participantIds.size()
+            && d.organizerId in d.participantIds
+            && d.acceptedIds is list && d.declinedIds is list
+            && d.acceptedIds.toSet().size() == d.acceptedIds.size()
+            && d.declinedIds.toSet().size() == d.declinedIds.size()
+            && d.participantIds.toSet().hasAll(d.acceptedIds)
+            && d.participantIds.toSet().hasAll(d.declinedIds)
+            && !d.acceptedIds.toSet().hasAny(d.declinedIds)
+            && d.organizerId in d.acceptedIds
+            && d.status in ['proposed', 'confirmed', 'cancelled']
+            && d.revision is int && d.revision >= 1
+            && d.createdAt is timestamp && d.updatedAt is timestamp;
+        }
+        function validResponseStatus(d) {
+          return (d.acceptedIds.size() == d.participantIds.size() && d.status == 'confirmed')
+            || (d.acceptedIds.size() < d.participantIds.size() && d.status == 'proposed');
+        }
+        function validInitialResponses(d) {
+          return d.participantIds.toSet() == groupData().memberIds.toSet()
+            && d.acceptedIds == [request.auth.uid] && d.declinedIds.size() == 0
+            && validResponseStatus(d);
+        }
+        function isUpcomingSession() {
+          return resource.data.status in ['proposed', 'confirmed']
+            && resource.data.startTime > request.time;
+        }
+        function validResponse() {
+          let old = resource.data;
+          let next = request.resource.data;
+          let self = [request.auth.uid].toSet();
+          return request.auth.uid in old.participantIds
+            && request.auth.uid != old.organizerId
+            && next.diff(old).affectedKeys().hasOnly(['acceptedIds', 'declinedIds', 'status', 'updatedAt'])
+            && ((next.acceptedIds.toSet() == old.acceptedIds.toSet().union(self)
+              && next.declinedIds.toSet() == old.declinedIds.toSet().difference(self))
+              || (next.declinedIds.toSet() == old.declinedIds.toSet().union(self)
+              && next.acceptedIds.toSet() == old.acceptedIds.toSet().difference(self)))
+            && validResponseStatus(next);
+        }
+        function validRevision() {
+          let old = resource.data;
+          let next = request.resource.data;
+          return isOrganizer() && next.diff(old).affectedKeys().hasOnly([
+            'title', 'description', 'location', 'startTime', 'endTime',
+            'participantIds', 'acceptedIds', 'declinedIds', 'status', 'revision', 'updatedAt'])
+            && next.startTime > request.time && next.revision == old.revision + 1
+            && validInitialResponses(next);
+        }
+        function validCancellation() {
+          return isOrganizer() && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+        }
+        allow read: if isActiveMember();
+        allow create: if isActiveMember() && validSession(request.resource.data)
+          && request.resource.data.organizerId == request.auth.uid
+          && request.resource.data.startTime > request.time
+          && request.resource.data.revision == 1
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && validInitialResponses(request.resource.data);
+        allow update: if isActiveMember() && isUpcomingSession()
+          && validSession(request.resource.data)
+          && request.resource.data.updatedAt == request.time
+          && (validResponse() || validRevision() || validCancellation());
+        allow delete: if false;
+      }
     }
   }
 }
