@@ -1,9 +1,30 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/study_session.dart';
 
 class SessionService {
+  static const bool _useBackend = bool.fromEnvironment(
+    'USE_FIREBASE_EMULATORS',
+    defaultValue: false,
+  );
+
+  Future<Map<String, dynamic>> _callBackend(
+    String name,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final result = await FirebaseFunctions.instance
+          .httpsCallable(name)
+          .call(data);
+
+      return Map<String, dynamic>.from(result.data as Map);
+    } on FirebaseFunctionsException catch (error) {
+      throw Exception(error.message ?? 'Backend request failed.');
+    }
+  }
+
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -136,6 +157,19 @@ class SessionService {
     required DateTime startTime,
     required DateTime endTime,
   }) async {
+    if (_useBackend) {
+      final result = await _callBackend('createStudySession', {
+        'groupId': groupId,
+        'title': title,
+        'description': description,
+        'location': location,
+        'startTime': startTime.millisecondsSinceEpoch,
+        'endTime': endTime.millisecondsSinceEpoch,
+      });
+
+      return result['sessionId'] as String;
+    }
+
     final userId = currentUserId;
 
     _validateSession(
@@ -209,6 +243,17 @@ class SessionService {
     required bool accept,
     required int expectedRevision,
   }) async {
+    if (_useBackend) {
+      await _callBackend('respondToStudySession', {
+        'groupId': groupId,
+        'sessionId': sessionId,
+        'accept': accept,
+        'expectedRevision': expectedRevision,
+      });
+
+      return;
+    }
+
     final userId = currentUserId;
 
     final sessionRef = _sessions(groupId).doc(sessionId);
@@ -325,6 +370,21 @@ class SessionService {
     required DateTime endTime,
     required int expectedRevision,
   }) async {
+    if (_useBackend) {
+      await _callBackend('reviseStudySession', {
+        'groupId': groupId,
+        'sessionId': sessionId,
+        'title': title,
+        'description': description,
+        'location': location,
+        'startTime': startTime.millisecondsSinceEpoch,
+        'endTime': endTime.millisecondsSinceEpoch,
+        'expectedRevision': expectedRevision,
+      });
+
+      return;
+    }
+
     final userId = currentUserId;
 
     final sessionRef = _sessions(groupId).doc(sessionId);
@@ -394,6 +454,15 @@ class SessionService {
     required String groupId,
     required String sessionId,
   }) async {
+    if (_useBackend) {
+      await _callBackend('cancelStudySession', {
+        'groupId': groupId,
+        'sessionId': sessionId,
+      });
+
+      return;
+    }
+
     final userId = currentUserId;
 
     final sessionRef = _sessions(groupId).doc(sessionId);

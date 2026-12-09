@@ -5,6 +5,7 @@ import '../../models/study_group.dart';
 import '../../services/group_service.dart';
 import '../messages/group_chat_screen.dart';
 import '../sessions/study_sessions_screen.dart';
+import '../timer/study_timer_screen.dart';
 
 class GroupDetailsScreen extends StatefulWidget {
   final String groupId;
@@ -332,6 +333,25 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
             ),
           ),
           const SizedBox(height: 24),
+        ],
+        if (group.isActive && group.hasValidMembership && isMember) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => StudyTimerScreen(
+                    groupId: group.id,
+                    groupName: group.name,
+                    isOwner: isOwner,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.timer),
+            label: const Text('Open Study Timer'),
+          ),
         ],
 
         if (isMember) ...[

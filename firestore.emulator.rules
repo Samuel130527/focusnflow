@@ -1,0 +1,501 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Private academic planning tasks
+match /users/{userId}/study_tasks/{taskId} {
+
+  function isTaskOwner() {
+    return request.auth != null
+      && request.auth.uid == userId;
+  }
+
+  function validTask(data) {
+    return data.keys().hasAll([
+        'id',
+        'title',
+        'courseCode',
+        'deadline',
+        'estimatedMinutes',
+        'difficulty',
+        'prerequisiteIds',
+        'resource',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'title',
+        'courseCode',
+        'deadline',
+        'estimatedMinutes',
+        'difficulty',
+        'prerequisiteIds',
+        'resource',
+        'updatedAt'
+      ])
+      && data.id == taskId
+      && data.title is string
+      && data.title.size() > 0
+      && data.title.size() <= 150
+      && data.courseCode is string
+      && data.courseCode.size() > 0
+      && data.courseCode.size() <= 20
+      && data.deadline is int
+      && data.deadline > 0
+      && data.estimatedMinutes is int
+      && data.estimatedMinutes >= 1
+      && data.estimatedMinutes <= 1440
+      && data.difficulty is int
+      && data.difficulty >= 1
+      && data.difficulty <= 3
+      && data.prerequisiteIds is list
+      && data.prerequisiteIds.size() <= 20
+      && !(taskId in data.prerequisiteIds)
+      && data.resource is string
+      && data.resource.size() <= 1000
+      && data.updatedAt == request.time;
+  }
+
+  allow read, delete: if isTaskOwner();
+
+  allow create, update: if isTaskOwner()
+    && validTask(request.resource.data);
+}
+
+    // Shared study timer access
+match /study_groups/{groupId}/timers/{timerId} {
+
+  function canReadTimer() {
+    let groupPath =
+      /databases/$(database)/documents/study_groups/$(groupId);
+
+    return request.auth != null
+      && exists(groupPath)
+      && get(groupPath).data.isActive == true
+      && request.auth.uid in get(groupPath).data.memberIds;
+  }
+
+  allow read: if timerId == 'shared' && canReadTimer();
+
+  allow create, update, delete: if false;
+}
+
+        // Backend-only scheduling locks
+    match /schedule_locks/{userId} {
+      allow read, write: if false;
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isRoomOperator() {
+      return signedIn()
+        && exists(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        ).data.enabled == true
+        && get(
+          /databases/$(database)/documents/room_operators/$(request.auth.uid)
+        ).data.role == 'occupancy_operator';
+    }
+
+    // Student profiles
+    match /users/{userId} {
+      allow read: if signedIn()
+        && request.auth.uid == userId;
+
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.email
+          == request.auth.token.email;
+
+      allow delete: if false;
+    }
+
+    // Operator permissions
+    match /room_operators/{userId} {
+      allow read: if signedIn()
+        && request.auth.uid == userId;
+
+      allow write: if false;
+    }
+
+    // Study rooms
+    match /study_rooms/{roomId} {
+      allow read: if signedIn();
+
+      allow create, delete: if false;
+
+      allow update: if isRoomOperator()
+        && resource.data.isActive == true
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly(['occupied', 'updatedAt'])
+        && request.resource.data.occupied is int
+        && request.resource.data.occupied >= 0
+        && request.resource.data.occupied
+          <= resource.data.capacity
+        && request.resource.data.updatedAt
+          == request.time;
+    }
+
+    // Study groups
+    match /study_groups/{groupId} {
+
+      function isOwner() {
+        return signedIn()
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      function validGroup(data) {
+        return data.keys().hasAll([
+            'name',
+            'courseCode',
+            'description',
+            'ownerId',
+            'memberIds',
+            'maxMembers',
+            'memberCount',
+            'isActive',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'name',
+            'courseCode',
+            'description',
+            'ownerId',
+            'memberIds',
+            'maxMembers',
+            'memberCount',
+            'isActive',
+            'createdAt',
+            'updatedAt'
+          ])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 80
+          && data.courseCode is string
+          && data.courseCode.size() > 0
+          && data.courseCode.size() <= 20
+          && data.description is string
+          && data.description.size() <= 500
+          && data.ownerId is string
+          && data.ownerId.size() > 0
+          && data.memberIds is list
+          && data.maxMembers is int
+          && data.maxMembers >= 2
+          && data.maxMembers <= 20
+          && data.memberCount is int
+          && data.memberCount >= 1
+          && data.memberCount == data.memberIds.size()
+          && data.memberIds.toSet().size()
+            == data.memberIds.size()
+          && data.memberCount <= data.maxMembers
+          && data.ownerId in data.memberIds
+          && data.isActive is bool
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      function membershipFieldsOnly() {
+        return request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'memberIds',
+            'memberCount',
+            'updatedAt'
+          ]);
+      }
+
+      // A student can add only themselves.
+      function validJoin() {
+        return signedIn()
+          && resource.data.isActive == true
+          && membershipFieldsOnly()
+          && !(request.auth.uid in resource.data.memberIds)
+          && request.auth.uid
+            in request.resource.data.memberIds
+          && request.resource.data.memberIds.toSet()
+            == resource.data.memberIds.toSet()
+              .union([request.auth.uid].toSet())
+          && request.resource.data.memberCount
+            == resource.data.memberCount + 1;
+      }
+
+      // A non-owner member can remove only themselves.
+      function validLeave() {
+        return signedIn()
+          && membershipFieldsOnly()
+          && request.auth.uid != resource.data.ownerId
+          && request.auth.uid in resource.data.memberIds
+          && !(request.auth.uid
+            in request.resource.data.memberIds)
+          && request.resource.data.memberIds.toSet()
+            == resource.data.memberIds.toSet()
+              .difference([request.auth.uid].toSet())
+          && request.resource.data.memberCount
+            == resource.data.memberCount - 1;
+      }
+
+      // The owner can remove one existing member.
+      function validMemberRemoval() {
+        return isOwner()
+          && membershipFieldsOnly()
+          && request.resource.data.memberCount
+            == resource.data.memberCount - 1
+          && resource.data.memberIds.toSet().hasAll(
+            request.resource.data.memberIds.toSet()
+          )
+          && resource.data.ownerId
+            in request.resource.data.memberIds;
+      }
+
+      // The owner can deactivate the group.
+      function validClose() {
+        return isOwner()
+          && resource.data.isActive == true
+          && request.resource.data.isActive == false
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['isActive', 'updatedAt']);
+      }
+
+      // Authenticated students can browse groups.
+      allow read: if signedIn();
+
+      // The creator must be the first and only member.
+      allow create: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.ownerId
+          == request.auth.uid
+        && request.resource.data.memberIds
+          == [request.auth.uid]
+        && request.resource.data.memberCount == 1
+        && request.resource.data.isActive == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Validate every membership or status change.
+      allow update: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          validJoin()
+          || validLeave()
+          || validMemberRemoval()
+          || validClose()
+        );
+
+      // Groups are deactivated instead of deleted.
+      allow delete: if false;
+
+
+      // ==========================================
+      // WEEK 3: STUDY GROUP MESSAGING
+      // ==========================================
+
+      match /messages/{messageId} {
+
+        // Shared study timer
+match /timers/{timerId} {
+  function isTimerMember() {
+    let groupPath =
+      /databases/$(database)/documents/study_groups/$(groupId);
+
+    return signedIn()
+      && exists(groupPath)
+      && get(groupPath).data.isActive == true
+      && request.auth.uid in get(groupPath).data.memberIds;
+  }
+
+  allow read: if timerId == 'shared' && isTimerMember();
+
+  allow create, update, delete: if false;
+}
+
+        // Verify active group membership.
+        function isActiveGroupMember() {
+          let groupPath =
+            /databases/$(database)/documents/study_groups/$(groupId);
+
+          return signedIn()
+            && exists(groupPath)
+            && get(groupPath).data.isActive == true
+            && request.auth.uid
+              in get(groupPath).data.memberIds;
+        }
+
+        // Validate sender name against the student profile.
+        function validSenderName() {
+          let profilePath =
+            /databases/$(database)/documents/users/$(request.auth.uid);
+
+          let name = request.resource.data.senderName;
+
+          return name is string
+            && (
+              (
+                exists(profilePath)
+                && get(profilePath).data.get('fullName', '') is string
+                && get(profilePath).data.get('fullName', '')
+                  .matches('(?s).*\\S.*')
+                && name == get(profilePath).data.fullName
+              )
+              ||
+              (
+                (
+                  !exists(profilePath)
+                  ||
+                  !(get(profilePath).data.get('fullName', '') is string)
+                  ||
+                  (
+                    get(profilePath).data.get('fullName', '') is string
+                    && !get(profilePath).data.get('fullName', '')
+                      .matches('(?s).*\\S.*')
+                  )
+                )
+                && name == 'Student'
+              )
+            );
+        }
+
+        // Only active group members can read messages.
+        allow read: if isActiveGroupMember();
+
+        // Validate new messages.
+        allow create: if isActiveGroupMember()
+          && request.resource.data.keys().hasAll([
+            'senderId',
+            'senderName',
+            'text',
+            'createdAt',
+            'isDeleted'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'senderId',
+            'senderName',
+            'text',
+            'createdAt',
+            'isDeleted'
+          ])
+          && request.resource.data.senderId
+            == request.auth.uid
+          && validSenderName()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.text.matches('(?s).*\\S.*')
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.isDeleted == false;
+
+        // Only the original sender can soft-delete a message.
+        allow update: if isActiveGroupMember()
+          && resource.data.senderId == request.auth.uid
+          && resource.data.isDeleted == false
+          && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['text', 'isDeleted'])
+          && request.resource.data.text == ''
+          && request.resource.data.isDeleted == true;
+
+        // Permanent message deletion is prohibited.
+        allow delete: if false;
+      }
+
+      // WEEK 3: STUDY SESSION SCHEDULING
+      match /sessions/{sessionId} {
+        function groupData() {
+          return get(/databases/$(database)/documents/study_groups/$(groupId)).data;
+        }
+        function isActiveMember() {
+          return signedIn() && groupData().isActive == true
+            && request.auth.uid in groupData().memberIds;
+        }
+        function isOrganizer() {
+          return signedIn() && resource.data.organizerId == request.auth.uid;
+        }
+        function validSession(d) {
+          let fields = ['groupId', 'title', 'description', 'location',
+            'organizerId', 'startTime', 'endTime', 'participantIds',
+            'acceptedIds', 'declinedIds', 'status', 'revision', 'createdAt', 'updatedAt'];
+          return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+            && d.groupId == groupId
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+            && d.title.matches('(?s).*\\S.*')
+            && d.description is string && d.description.size() <= 500
+            && d.location is string && d.location.size() > 0 && d.location.size() <= 150
+            && d.location.matches('(?s).*\\S.*')
+            && d.organizerId is string
+            && d.startTime is timestamp && d.endTime is timestamp
+            && d.endTime - d.startTime >= duration.value(15, 'm')
+            && d.endTime - d.startTime <= duration.value(4, 'h')
+            && d.participantIds is list && d.participantIds.size() >= 1
+            && d.participantIds.size() <= 20
+            && d.participantIds.toSet().size() == d.participantIds.size()
+            && d.organizerId in d.participantIds
+            && d.acceptedIds is list && d.declinedIds is list
+            && d.acceptedIds.toSet().size() == d.acceptedIds.size()
+            && d.declinedIds.toSet().size() == d.declinedIds.size()
+            && d.participantIds.toSet().hasAll(d.acceptedIds)
+            && d.participantIds.toSet().hasAll(d.declinedIds)
+            && !d.acceptedIds.toSet().hasAny(d.declinedIds)
+            && d.organizerId in d.acceptedIds
+            && d.status in ['proposed', 'confirmed', 'cancelled']
+            && d.revision is int && d.revision >= 1
+            && d.createdAt is timestamp && d.updatedAt is timestamp;
+        }
+        function validResponseStatus(d) {
+          return (d.acceptedIds.size() == d.participantIds.size() && d.status == 'confirmed')
+            || (d.acceptedIds.size() < d.participantIds.size() && d.status == 'proposed');
+        }
+        function validInitialResponses(d) {
+          return d.participantIds.toSet() == groupData().memberIds.toSet()
+            && d.acceptedIds == [request.auth.uid] && d.declinedIds.size() == 0
+            && validResponseStatus(d);
+        }
+        function isUpcomingSession() {
+          return resource.data.status in ['proposed', 'confirmed']
+            && resource.data.startTime > request.time;
+        }
+        function validResponse() {
+          let old = resource.data;
+          let next = request.resource.data;
+          let self = [request.auth.uid].toSet();
+          return request.auth.uid in old.participantIds
+            && request.auth.uid != old.organizerId
+            && next.diff(old).affectedKeys().hasOnly(['acceptedIds', 'declinedIds', 'status', 'updatedAt'])
+            && ((next.acceptedIds.toSet() == old.acceptedIds.toSet().union(self)
+              && next.declinedIds.toSet() == old.declinedIds.toSet().difference(self))
+              || (next.declinedIds.toSet() == old.declinedIds.toSet().union(self)
+              && next.acceptedIds.toSet() == old.acceptedIds.toSet().difference(self)))
+            && validResponseStatus(next);
+        }
+        function validRevision() {
+          let old = resource.data;
+          let next = request.resource.data;
+          return isOrganizer() && next.diff(old).affectedKeys().hasOnly([
+            'title', 'description', 'location', 'startTime', 'endTime',
+            'participantIds', 'acceptedIds', 'declinedIds', 'status', 'revision', 'updatedAt'])
+            && next.startTime > request.time && next.revision == old.revision + 1
+            && validInitialResponses(next);
+        }
+        function validCancellation() {
+          return isOrganizer() && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+        }
+        // Active group members can view sessions.
+allow read: if isActiveMember();
+
+// Session writes must use Cloud Functions.
+allow create, update, delete: if false;
+      }
+    }
+  }
+}
