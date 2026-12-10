@@ -6,6 +6,8 @@ import '../profile/profile_screen.dart';
 import '../rooms/study_rooms_screen.dart';
 import '../groups/study_groups_screen.dart';
 import '../planner/study_planner_screen.dart';
+import '../timer/timer_groups_screen.dart';
+import '../schedule/my_schedule_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -153,9 +155,16 @@ class _FeatureCard extends StatelessWidget {
               context,
               MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
             );
-          } else {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text('$title is coming soon')));
+          } else if (title == 'Focus Timer') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TimerGroupsScreen()),
+            );
+          } else if (title == 'My Schedule') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MyScheduleScreen()),
+            );
           }
         },
 

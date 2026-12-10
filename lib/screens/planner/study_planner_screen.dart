@@ -4,6 +4,10 @@ import '../../models/study_task.dart';
 import '../../models/study_plan.dart';
 import '../../services/study_planner_service.dart';
 import '../../services/planner_storage_service.dart';
+import '../../services/availability_service.dart';
+import '../../services/my_schedule_service.dart';
+import '../../services/resource_recommendation_service.dart';
+import '../../models/planner_preferences.dart';
 
 class StudyPlannerScreen extends StatefulWidget {
   const StudyPlannerScreen({super.key});
@@ -14,7 +18,6 @@ class StudyPlannerScreen extends StatefulWidget {
 
 class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   final _storage = PlannerStorageService();
-  final _planner = StudyPlannerService();
 
   late final Stream<List<StudyTask>> _tasksStream;
 
@@ -25,12 +28,87 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   TimeOfDay _availableUntil = const TimeOfDay(hour: 18, minute: 0);
 
   int _planningDays = 7;
+  int _preferredStudyMinutes = 50;
+
+  String _learningPreference = 'Mixed';
   bool _busy = false;
+  bool _loadingPreferences = true;
 
   @override
   void initState() {
     super.initState();
+
     _tasksStream = _storage.watchTasks();
+
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final preferences = await _storage.loadPreferences();
+
+      if (!mounted) return;
+
+      setState(() {
+        _preferredStudyMinutes = preferences.preferredStudyMinutes;
+
+        _learningPreference = preferences.learningPreference;
+
+        _planningDays = preferences.planningDays;
+
+        _availableFrom = TimeOfDay(
+          hour: preferences.availableFromMinutes ~/ 60,
+          minute: preferences.availableFromMinutes % 60,
+        );
+
+        _availableUntil = TimeOfDay(
+          hour: preferences.availableUntilMinutes ~/ 60,
+          minute: preferences.availableUntilMinutes % 60,
+        );
+
+        _comparison = null;
+      });
+    } catch (error) {
+      _showMessage(
+        'Unable to load saved preferences. '
+        'Using default settings.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _loadingPreferences = false);
+      }
+    }
+  }
+
+  Future<void> _savePreferences() async {
+    if (_busy || _loadingPreferences) return;
+
+    final preferences = PlannerPreferences(
+      preferredStudyMinutes: _preferredStudyMinutes,
+      learningPreference: _learningPreference,
+      availableFromMinutes: _availableFrom.hour * 60 + _availableFrom.minute,
+      availableUntilMinutes: _availableUntil.hour * 60 + _availableUntil.minute,
+      planningDays: _planningDays,
+    );
+
+    if (!preferences.isValid) {
+      _showMessage('Please check your availability settings.');
+      return;
+    }
+
+    setState(() => _busy = true);
+
+    try {
+      await _storage.savePreferences(preferences);
+
+      _showMessage('Study preferences saved.');
+    } catch (error) {
+      _showMessage('Unable to save preferences. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
   }
 
   String _dateTime(DateTime value) {
@@ -314,7 +392,9 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
     });
   }
 
-  void _generate(List<StudyTask> tasks) {
+  Future<void> _generate(List<StudyTask> tasks) async {
+    if (_busy || _loadingPreferences) return;
+
     if (tasks.isEmpty) {
       _showMessage('Add at least one study task.');
       return;
@@ -352,13 +432,46 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
       );
     });
 
-    final comparison = _planner.compare(
-      tasks: tasks,
-      availability: windows,
-      now: now,
-    );
+    setState(() {
+      _busy = true;
+      _comparison = null;
+    });
 
-    setState(() => _comparison = comparison);
+    try {
+      final busyPeriods = await MyScheduleService().fetchBusyPeriods(
+        from: now,
+        until: windows.last.end,
+      );
+
+      if (!mounted) return;
+
+      final freeWindows = AvailabilityService.excludeBusyPeriods(
+        availability: windows,
+        busyPeriods: busyPeriods,
+      );
+
+      final comparison = StudyPlannerService(
+        maxBlockMinutes: _preferredStudyMinutes,
+      ).compare(tasks: tasks, availability: freeWindows, now: DateTime.now());
+
+      setState(() {
+        _comparison = comparison;
+      });
+
+      _showMessage(
+        'Plan generated using your current '
+        'accepted group sessions.',
+      );
+    } catch (error) {
+      _showMessage(
+        'Unable to verify your group schedule. '
+        'Please check your connection and try again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
   }
 
   Widget _heading(String title) {
@@ -471,12 +584,12 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
           ),
         ],
         _heading('Planning Explanation'),
-        const Text(
+        Text(
           'The planner compares deadline-first, '
           'minimum-slack-first and shortest-task-first '
           'scheduling. It selects a candidate based on '
           'task completion and workload balance. '
-          'Study blocks are limited to 50 minutes, '
+          'Study blocks are limited to $_preferredStudyMinutes minutes, '
           'with recovery breaks based on difficulty.',
         ),
       ],
@@ -520,7 +633,9 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                   ),
                   _heading('My Study Tasks'),
                   FilledButton.icon(
-                    onPressed: _busy ? null : () => _addTask(tasks),
+                    onPressed: _busy || _loadingPreferences
+                        ? null
+                        : () => _addTask(tasks),
                     icon: const Icon(Icons.add),
                     label: const Text('Add Study Task'),
                   ),
@@ -545,8 +660,112 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                         ),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
-                          onPressed: _busy ? null : () => _deleteTask(task),
+                          onPressed: _busy || _loadingPreferences
+                              ? null
+                              : () => _deleteTask(task),
                         ),
+                      ),
+                    ),
+                  ),
+                  _heading('Personalized Study Preferences'),
+
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Preferred study block duration',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          Text('$_preferredStudyMinutes minutes'),
+
+                          Slider(
+                            value: _preferredStudyMinutes.toDouble(),
+                            min: 15,
+                            max: 90,
+                            divisions: 15,
+                            label: '$_preferredStudyMinutes min',
+                            onChanged: _busy || _loadingPreferences
+                                ? null
+                                : (value) {
+                                    setState(() {
+                                      _preferredStudyMinutes = value.round();
+
+                                      _comparison = null;
+                                    });
+                                  },
+                          ),
+
+                          const Divider(),
+
+                          const Text(
+                            'Preferred learning activities',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: ['Mixed', 'Visual', 'Reading', 'Practice']
+                                .map((preference) {
+                                  return ChoiceChip(
+                                    label: Text(preference),
+                                    selected: _learningPreference == preference,
+                                    onSelected: _busy || _loadingPreferences
+                                        ? null
+                                        : (_) {
+                                            setState(() {
+                                              _learningPreference = preference;
+                                            });
+                                          },
+                                  );
+                                })
+                                .toList(),
+                          ),
+
+                          const SizedBox(height: 12),
+
+                          const Text(
+                            'Recovery breaks are estimated '
+                            'using task difficulty.',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  _heading('Recommended Study Resources'),
+
+                  if (tasks.isEmpty)
+                    const Text('Add study tasks to receive recommendations.'),
+
+                  ...tasks.map(
+                    (task) => Card(
+                      child: ExpansionTile(
+                        leading: const Icon(Icons.lightbulb_outline),
+                        title: Text(task.title),
+                        subtitle: Text(task.courseCode),
+                        children:
+                            ResourceRecommendationService.recommend(
+                                  task: task,
+                                  preference: _learningPreference,
+                                )
+                                .map(
+                                  (recommendation) => ListTile(
+                                    leading: const Icon(
+                                      Icons.check_circle_outline,
+                                    ),
+                                    title: Text(recommendation),
+                                  ),
+                                )
+                                .toList(),
                       ),
                     ),
                   ),
@@ -557,12 +776,16 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                         ListTile(
                           title: const Text('Available from'),
                           trailing: Text(_availableFrom.format(context)),
-                          onTap: () => _selectAvailability(true),
+                          onTap: _busy || _loadingPreferences
+                              ? null
+                              : () => _selectAvailability(true),
                         ),
                         ListTile(
                           title: const Text('Available until'),
                           trailing: Text(_availableUntil.format(context)),
-                          onTap: () => _selectAvailability(false),
+                          onTap: _busy || _loadingPreferences
+                              ? null
+                              : () => _selectAvailability(false),
                         ),
                         ListTile(
                           title: const Text('Planning days'),
@@ -574,19 +797,33 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                           max: 14,
                           divisions: 13,
                           label: '$_planningDays days',
-                          onChanged: (value) {
-                            setState(() {
-                              _planningDays = value.round();
-                              _comparison = null;
-                            });
-                          },
+                          onChanged: _busy || _loadingPreferences
+                              ? null
+                              : (value) {
+                                  setState(() {
+                                    _planningDays = value.round();
+                                    _comparison = null;
+                                  });
+                                },
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _busy || _loadingPreferences
+                        ? null
+                        : _savePreferences,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save Study Preferences'),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   FilledButton.icon(
-                    onPressed: _busy ? null : () => _generate(tasks),
+                    onPressed: _busy || _loadingPreferences
+                        ? null
+                        : () => _generate(tasks),
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('Generate Study Plan'),
                   ),

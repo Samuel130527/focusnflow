@@ -4,7 +4,16 @@ import '../models/study_task.dart';
 import '../models/study_plan.dart';
 
 class StudyPlannerService {
-  static const int maxBlockMinutes = 50;
+  final int maxBlockMinutes;
+
+  StudyPlannerService({this.maxBlockMinutes = 50}) {
+    if (maxBlockMinutes < 15 || maxBlockMinutes > 90) {
+      throw ArgumentError(
+        'Study block duration must be between '
+        '15 and 90 minutes.',
+      );
+    }
+  }
 
   PlannerComparison compare({
     required List<StudyTask> tasks,

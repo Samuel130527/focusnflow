@@ -4,6 +4,62 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Private planner preferences
+match /users/{userId}/planner_preferences/{preferenceId} {
+
+  function isPreferenceOwner() {
+    return request.auth != null
+      && request.auth.uid == userId
+      && preferenceId == 'settings';
+  }
+
+  function validPreferences(data) {
+    return data.keys().hasAll([
+        'preferredStudyMinutes',
+        'learningPreference',
+        'availableFromMinutes',
+        'availableUntilMinutes',
+        'planningDays',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'preferredStudyMinutes',
+        'learningPreference',
+        'availableFromMinutes',
+        'availableUntilMinutes',
+        'planningDays',
+        'updatedAt'
+      ])
+      && data.preferredStudyMinutes is int
+      && data.preferredStudyMinutes >= 15
+      && data.preferredStudyMinutes <= 90
+      && data.learningPreference in [
+        'Mixed',
+        'Visual',
+        'Reading',
+        'Practice'
+      ]
+      && data.availableFromMinutes is int
+      && data.availableFromMinutes >= 0
+      && data.availableFromMinutes < 1440
+      && data.availableUntilMinutes is int
+      && data.availableUntilMinutes < 1440
+      && data.availableUntilMinutes
+        > data.availableFromMinutes
+      && data.planningDays is int
+      && data.planningDays >= 1
+      && data.planningDays <= 14
+      && data.updatedAt == request.time;
+  }
+
+  allow read: if isPreferenceOwner();
+
+  allow create, update: if isPreferenceOwner()
+    && validPreferences(request.resource.data);
+
+  allow delete: if false;
+}
+
     function signedIn() {
       return request.auth != null;
     }
