@@ -1,0 +1,49 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isActiveMember(groupId) {
+      let group = firestore.get(
+        /databases/(default)/documents/study_groups/$(groupId)
+      );
+
+      return signedIn()
+        && group.data.isActive == true
+        && request.auth.uid in group.data.memberIds;
+    }
+
+    function validFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches(
+          'application/pdf|image/jpeg|image/png|image/webp'
+        );
+    }
+
+    match /study_resources/{groupId}/{userId}/{resourceId} {
+
+      allow read: if signedIn()
+        && isActiveMember(groupId);
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && isActiveMember(groupId)
+        && validFile();
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+        && request.auth.uid == userId
+        && isActiveMember(groupId);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

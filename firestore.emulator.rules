@@ -4,6 +4,77 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    match /study_groups/{groupId}/resources/{resourceId} {
+
+  function isResourceMember() {
+    let groupPath = /databases/$(database)/documents/study_groups/$(groupId);
+
+    return request.auth != null
+      && exists(groupPath)
+      && get(groupPath).data.isActive == true
+      && request.auth.uid in get(groupPath).data.memberIds;
+  }
+
+  allow read: if isResourceMember();
+
+  allow create: if isResourceMember()
+    && request.resource.data.keys().hasAll([
+      'name',
+      'uploaderId',
+      'contentType',
+      'size',
+      'createdAt'
+    ])
+    && request.resource.data.keys().hasOnly([
+      'name',
+      'uploaderId',
+      'contentType',
+      'size',
+      'createdAt'
+    ])
+    && request.resource.data.uploaderId == request.auth.uid
+    && request.resource.data.name is string
+    && request.resource.data.name.size() > 0
+    && request.resource.data.name.size() <= 255
+    && request.resource.data.contentType in [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ]
+    && request.resource.data.size is int
+    && request.resource.data.size > 0
+    && request.resource.data.size <= 10485760
+    && request.resource.data.createdAt == request.time;
+
+  allow update: if false;
+
+  allow delete: if isResourceMember()
+    && resource.data.uploaderId == request.auth.uid;
+}
+
+    // Private student notifications
+match /users/{userId}/notifications/{notificationId} {
+
+  function isNotificationOwner() {
+    return request.auth != null
+      && request.auth.uid == userId;
+  }
+
+  allow read: if isNotificationOwner();
+
+  // Only trusted backend functions create notifications.
+  allow create: if false;
+
+  // Students may mark their own notifications as read.
+  allow update: if isNotificationOwner()
+    && request.resource.data.diff(resource.data)
+      .affectedKeys().hasOnly(['isRead'])
+    && request.resource.data.isRead == true;
+
+  allow delete: if false;
+}
+
     // Private planner preferences
 match /users/{userId}/planner_preferences/{preferenceId} {
 

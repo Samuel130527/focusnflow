@@ -589,3 +589,8 @@ exports.cancelStudySession = onCall(async (request) => {
 });
 
 exports.controlStudyTimer = require('./timer').controlStudyTimer;
+exports.onStudySessionCreated =
+  require("./notifications").onStudySessionCreated;
+
+exports.onStudySessionUpdated =
+  require("./notifications").onStudySessionUpdated;

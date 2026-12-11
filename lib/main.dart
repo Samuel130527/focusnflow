@@ -7,6 +7,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import 'firebase_options.dart';
 import 'app/app.dart';
+import 'services/push_notification_service.dart';
+
+import 'package:firebase_storage/firebase_storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +26,7 @@ Future<void> main() async {
         appId: '1:123456789:web:focusnflowdemo',
         messagingSenderId: '123456789',
         projectId: 'demo-focusnflow',
+        storageBucket: 'demo-focusnflow.appspot.com',
         authDomain: 'demo-focusnflow.firebaseapp.com',
       ),
     );
@@ -40,6 +44,7 @@ Future<void> main() async {
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
 
     FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+    await FirebaseStorage.instance.useStorageEmulator(host, 9199);
 
     debugPrint('FocusNFlow: Firebase emulator mode enabled.');
   } else {
@@ -49,6 +54,8 @@ Future<void> main() async {
 
     debugPrint('FocusNFlow: Production Firebase mode enabled.');
   }
+
+  await PushNotificationService.instance.initialize();
 
   runApp(const FocusNFlowApp());
 }

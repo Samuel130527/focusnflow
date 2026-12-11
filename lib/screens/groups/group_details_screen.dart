@@ -6,6 +6,7 @@ import '../../services/group_service.dart';
 import '../messages/group_chat_screen.dart';
 import '../sessions/study_sessions_screen.dart';
 import '../timer/study_timer_screen.dart';
+import '../resources/study_resources_screen.dart';
 
 class GroupDetailsScreen extends StatefulWidget {
   final String groupId;
@@ -363,6 +364,29 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
           const SizedBox(height: 12),
 
           _buildMemberList(group, userId),
+
+          const SizedBox(height: 24),
+        ],
+        if (group.isActive && group.hasValidMembership && isMember) ...[
+          const SizedBox(height: 16),
+
+          FilledButton.icon(
+            onPressed: _isLoading
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => StudyResourcesScreen(
+                          groupId: group.id,
+                          groupName: group.name,
+                        ),
+                      ),
+                    );
+                  },
+            icon: const Icon(Icons.folder_outlined),
+            label: const Text('Study Resources'),
+          ),
 
           const SizedBox(height: 24),
         ],

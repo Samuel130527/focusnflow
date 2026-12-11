@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/notification_service.dart';
 import '../../app/app_theme.dart';
+
 import '../profile/profile_screen.dart';
 import '../rooms/study_rooms_screen.dart';
 import '../groups/study_groups_screen.dart';
 import '../planner/study_planner_screen.dart';
 import '../timer/timer_groups_screen.dart';
 import '../schedule/my_schedule_screen.dart';
+import '../notifications/notifications_screen.dart';
+import '../notifications/push_notification_button.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -22,6 +26,11 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('FocusNFlow'),
         actions: [
+          // Real-time notification bell.
+          if (user != null) _NotificationBell(key: ValueKey(user.uid)),
+          if (user != null) const PushNotificationButton(),
+
+          // Sign out.
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -45,12 +54,16 @@ class DashboardScreen extends StatelessWidget {
                   color: AppTheme.primary,
                 ),
               ),
+
               const SizedBox(height: 8),
+
               const Text(
-                'Let’s make today productive.',
+                'Make today productive.',
                 style: TextStyle(fontSize: 16),
               ),
+
               const SizedBox(height: 24),
+
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
@@ -78,12 +91,16 @@ class DashboardScreen extends StatelessWidget {
                   ],
                 ),
               ),
+
               const SizedBox(height: 28),
+
               const Text(
                 'Quick Actions',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
+
               const SizedBox(height: 16),
+
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
@@ -119,6 +136,7 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
+// Dashboard feature card.
 class _FeatureCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -181,6 +199,56 @@ class _FeatureCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Real-time notification bell.
+class _NotificationBell extends StatefulWidget {
+  const _NotificationBell({super.key});
+
+  @override
+  State<_NotificationBell> createState() => _NotificationBellState();
+}
+
+class _NotificationBellState extends State<_NotificationBell> {
+  late final Stream<int> _unreadStream;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _unreadStream = NotificationService().watchUnreadCount();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<int>(
+      stream: _unreadStream,
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+
+        return IconButton(
+          tooltip: snapshot.hasError
+              ? 'Notifications: count unavailable'
+              : 'Notifications ($count unread)',
+
+          icon: Badge(
+            isLabelVisible: !snapshot.hasError && count > 0,
+
+            label: Text(count > 99 ? '99+' : '$count'),
+
+            child: const Icon(Icons.notifications_outlined),
+          ),
+
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            );
+          },
+        );
+      },
     );
   }
 }

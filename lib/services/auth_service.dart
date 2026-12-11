@@ -1,4 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+import 'push_notification_service.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -36,6 +39,14 @@ class AuthService {
 
   // Sign out
   Future<void> logout() async {
-    await _auth.signOut();
+    try {
+      await PushNotificationService.instance.clearDeviceRegistration().timeout(
+        const Duration(seconds: 5),
+      );
+    } catch (_) {
+      debugPrint('FocusNFlow: Push registration cleanup incomplete.');
+    } finally {
+      await _auth.signOut();
+    }
   }
 }
