@@ -58,3 +58,5 @@ app.*.map.json
 *.jks
 *.keystore
 key.properties
+# Generated submission APKs
+/submission/*.apk

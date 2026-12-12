@@ -13,6 +13,10 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    buildFeatures {
+        resValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -32,6 +36,20 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
+    flavorDimensions += "environment"
+
+productFlavors {
+    create("production") {
+        dimension = "environment"
+        resValue("string", "app_name", "FocusNFlow")
+    }
+
+    create("demo") {
+        dimension = "environment"
+        applicationIdSuffix = ".demo"
+        resValue("string", "app_name", "FocusNFlow Demo")
+    }
+}
 
     buildTypes {
         release {

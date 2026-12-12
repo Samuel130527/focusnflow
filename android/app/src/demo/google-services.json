@@ -1,0 +1,24 @@
+
+{
+  "project_info": {
+    "project_number": "123456789",
+    "project_id": "demo-focusnflow",
+    "storage_bucket": "demo-focusnflow.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789:android:abcdef1234567890",
+        "android_client_info": {
+          "package_name": "com.example.focusnflow.demo"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "demo-api-key"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}
