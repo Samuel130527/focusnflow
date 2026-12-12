@@ -96,6 +96,525 @@ Add the original prompts or conversation references where available.
 - Firebase documentation – https://firebase.google.com/docs
 - Project repository – https://github.com/Samuel130527/focusnflow
 
-## 8. Future Updates
 
-This log will be updated during the remaining development stages, including group scheduling, synchronized focus timers, AI study planning, graduate optimization and final testing.
+## 8. Study Session Scheduling
+
+**Date:** December 6-8, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement study session creation,
+participant responses, revision, cancellation and
+schedule conflict detection.
+
+**AI Contribution:** Generated implementation guidance,
+Dart models, service code, interface components,
+security rules and automated tests.
+
+**Material Used:**
+
+- study_session.dart
+- session_service.dart
+- Study session screens
+- study_session_test.dart
+- firestore.rules
+
+**Accepted/Modified:** The client-side scheduling
+implementation was retained as a production fallback.
+Server-side scheduling was subsequently introduced
+for stronger concurrency protection.
+
+**Verification:** Flutter static analysis reported
+no issues, and the cumulative automated test suite
+reached 78 passing tests.
+
+**Git Commit:** 0ba1e25
+
+**Learning Topics:** Session lifecycle management,
+time interval validation, participant responses and
+revision-based conflict prevention.
+
+## 9. Firebase Emulator and Transactional Backend
+
+**Date:** December 8, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement server-authoritative
+scheduling and prevent overlapping study sessions.
+
+**AI Contribution:** Generated Cloud Functions code,
+transactional scheduling logic, per-user scheduling
+locks, security rules and backend testing commands.
+
+**Material Used:**
+
+- functions/index.js
+- functions/scheduling.js
+- firebase.emulator.json
+- firestore.emulator.rules
+- session_service.dart
+
+**Accepted/Modified:** Separate production and emulator
+environments were maintained. Direct client writes
+to backend-managed session documents were restricted
+in the emulator environment.
+
+**Verification:**
+
+- Authenticated backend requests succeeded.
+- Unauthorized requests were rejected.
+- Overlapping sessions were rejected.
+- Back-to-back sessions were permitted.
+- Two concurrent overlapping requests resulted in
+  one successful request and one rejected request.
+- Direct unauthorized scheduling writes were rejected.
+
+**Git Commit:** e7cef40
+
+**Learning Topics:** Callable Cloud Functions,
+transaction isolation, scheduling locks, authorization
+and server-side validation.
+
+**Limitation:** Comprehensive concurrency testing
+remains incomplete.
+
+## 10. Synchronized Focus Timer
+
+**Date:** December 8, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement a synchronized group
+focus timer supporting start, pause, resume,
+reset and study/break phases.
+
+**AI Contribution:** Generated timer models, backend
+operations, Flutter service code, interface components
+and automated tests.
+
+**Material Used:**
+
+- study_timer.dart
+- timer_service.dart
+- study_timer_screen.dart
+- functions/timer.js
+- study_timer_test.dart
+
+**Accepted/Modified:** Shared server-controlled timer
+state was selected instead of independent local
+countdown timers.
+
+**Verification:** The running timer was demonstrated,
+and 22 timer model tests passed. The cumulative
+automated test suite reached 100 passing tests.
+
+**Git Commit:** e7cef40
+
+**Learning Topics:** Server timestamps, clock offset
+estimation, shared state and timer synchronization.
+
+**Limitation:** Quantitative synchronization accuracy
+and comprehensive concurrent control tests remain
+outstanding.
+
+## 11. Graduate AI Study Planner
+
+**Date:** December 8-9, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement personalized academic
+study scheduling with deadlines, prerequisites,
+availability, workload balancing and recovery breaks.
+
+**AI Contribution:** Generated constraint-based
+heuristic scheduling code, task models, planner
+interfaces, evaluation metrics and automated tests.
+
+**Material Used:**
+
+- study_task.dart
+- study_plan.dart
+- study_planner_service.dart
+- planner_storage_service.dart
+- study_planner_screen.dart
+- study_planner_test.dart
+
+**Accepted/Modified:** Multiple deterministic
+scheduling heuristics were compared instead of
+introducing a generative AI dependency.
+
+The planner evaluates deadline-first, minimum-slack
+and shortest-task-first strategies.
+
+**Verification:** All 28 planner tests passed.
+The cumulative automated test suite reached
+128 passing tests.
+
+A constrained test case demonstrated one completed
+task using the baseline and two completed tasks
+using the selected alternative heuristic.
+
+**Git Commit:** e7cef40
+
+**Learning Topics:** Constraint-based scheduling,
+heuristic optimization, prerequisite dependencies,
+baseline evaluation and workload metrics.
+
+**Limitation:** The planner does not guarantee
+global optimality. Automatic syllabus extraction
+and learned behavioral prediction are not implemented.
+
+## 12. Personalized Availability and Recommendations
+
+**Date:** December 9, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Improve study planning through
+accepted-session exclusion, persistent preferences
+and personalized learning resource recommendations.
+
+**AI Contribution:** Generated availability processing,
+recommendation logic, preference models, storage
+integration and automated tests.
+
+**Material Used:**
+
+- availability_service.dart
+- my_schedule_service.dart
+- resource_recommendation_service.dart
+- planner_preferences.dart
+- planner_storage_service.dart
+
+**Accepted/Modified:** Structured learning preferences
+and configurable study durations were incorporated
+into the planner.
+
+**Verification:** Availability and recommendation
+tests passed, bringing the cumulative automated
+test suite to 150 passing tests.
+
+**Learning Topics:** Availability interval subtraction,
+preference persistence and explainable recommendations.
+
+**Limitation:** Recommendations are rule-based and
+do not learn from historical student behavior.
+
+## 13. Session Notifications and Cloud Messaging
+
+**Date:** December 9-11, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement session notifications,
+unread indicators and Firebase Cloud Messaging.
+
+**AI Contribution:** Generated Firestore-triggered
+Cloud Functions, notification models, service code,
+notification center interfaces and FCM integration.
+
+**Material Used:**
+
+- functions/notifications.js
+- app_notification.dart
+- notification_service.dart
+- notifications_screen.dart
+- push_notification_service.dart
+
+**Accepted/Modified:** Private session notifications
+were implemented using Firestore. FCM was integrated
+separately for general announcement topics.
+
+**Verification:** Session invitation, confirmation,
+revision and cancellation notifications were observed
+in the emulator environment.
+
+The cumulative automated test suite reached
+167 passing tests.
+
+**Git Commit:** d08cba7
+
+**Learning Topics:** Event-driven backend operations,
+notification state, topic subscriptions and access
+control.
+
+**Limitation:** Live FCM delivery and complete
+notification deep-link behavior require further
+verification.
+
+## 14. Secure Study Resource Sharing
+
+**Date:** December 11, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Implement secure PDF and image
+sharing within study groups.
+
+**AI Contribution:** Generated Firebase Storage
+integration, upload progress handling, resource
+metadata models, interface code, security rules
+and automated tests.
+
+**Material Used:**
+
+- study_resource.dart
+- storage_service.dart
+- study_resources_screen.dart
+- storage.rules
+- storage.emulator.rules
+- study_resource_test.dart
+
+**Accepted/Modified:** Resource access was restricted
+to active group members. Uploads were limited to
+supported file types and a maximum size of 10 MB.
+
+**Verification:** A PDF upload was successfully
+demonstrated using the Storage Emulator.
+
+All 17 resource model tests passed, bringing the
+cumulative automated test suite to 184 tests.
+
+**Git Commit:** d08cba7
+
+**Learning Topics:** File validation, upload progress,
+storage permissions and metadata consistency.
+
+**Limitation:** Complete download, cross-account
+authorization and failure recovery testing remain
+outstanding.
+
+## 15. Remote Config, Analytics and Crashlytics
+
+**Date:** December 11-12, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Integrate dynamic feature
+configuration, application analytics and crash reporting.
+
+**AI Contribution:** Generated Firebase service
+wrappers, initialization logic, event instrumentation
+and controlled crash testing instructions.
+
+**Material Used:**
+
+- remote_config_service.dart
+- analytics_service.dart
+- crashlytics_service.dart
+- main.dart
+- dashboard_screen.dart
+
+**Accepted/Modified:** Remote Config feature flags
+were added for planner and resource visibility.
+Crash testing controls were restricted to explicitly
+enabled test builds.
+
+**Verification:** A controlled Android test crash
+was observed in Firebase Crashlytics.
+
+Flutter static analysis reported no issues,
+and all 184 automated tests passed.
+
+**Git Commit:** 6e4f4c6
+
+**Learning Topics:** Feature flags, event instrumentation,
+crash diagnostics and environment-specific configuration.
+
+**Limitation:** Live Analytics events and additional
+Remote Config scenarios require verification.
+
+## 16. Google Authentication and Firestore Indexes
+
+**Date:** December 12, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Complete Google Sign-In and
+configure Firestore composite indexes.
+
+**AI Contribution:** Generated Google authentication
+integration guidance, authentication service changes,
+index configuration and query modifications.
+
+**Material Used:**
+
+- auth_service.dart
+- login_screen.dart
+- firestore.indexes.json
+- group_service.dart
+- my_schedule_service.dart
+- notification_service.dart
+- functions/scheduling.js
+
+**Accepted/Modified:** Google authentication was
+enabled for supported production platforms.
+Composite indexes were introduced for membership,
+session scheduling and notification queries.
+
+**Verification:** Google authentication was observed
+in Firebase Authentication.
+
+Firestore index deployment completed successfully.
+All 184 automated tests passed.
+
+**Git Commit:** 6e4f4c6
+
+**Learning Topics:** OAuth configuration, Android
+signing fingerprints and composite database indexes.
+
+**Limitation:** Additional production query regression
+testing is required.
+
+## 17. Android Build and Deployment
+
+**Date:** December 12, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Prepare production and emulator
+Android APKs while retaining the free Firebase Spark plan.
+
+**AI Contribution:** Provided Android flavor configuration,
+Firebase initialization changes, Gradle troubleshooting,
+ADB commands and APK release instructions.
+
+**Material Used:**
+
+- android/app/build.gradle.kts
+- AndroidManifest.xml
+- Android flavor-specific Firebase configuration
+- lib/main.dart
+
+**Accepted/Modified:** Separate Android flavors were
+introduced for production and emulator environments.
+
+The initial Firebase initialization approach produced
+a duplicate default application error on Android.
+The implementation was changed to use flavor-specific
+native Firebase initialization.
+
+Gradle resource configuration and emulator host
+mapping were also corrected during troubleshooting.
+
+**Student Deployment Decision:** Continue using the
+free Firebase Spark plan instead of upgrading to Blaze.
+
+**Verification:**
+
+- Production release APK built successfully.
+- Demo release APK built successfully.
+- Both APKs installed on a physical Android device.
+- Both application dashboards were displayed.
+- Both APKs were published through GitHub Releases.
+
+**Git Commit:** a4dc7a2
+
+**Learning Topics:** Android product flavors, native
+Firebase initialization, USB port forwarding,
+release builds and application distribution.
+
+**Limitation:** Production Cloud Functions and Storage
+are not deployed. Both APKs use development signing.
+Full release-mode regression testing remains incomplete.
+
+## 18. Final Documentation
+
+**Date:** December 12, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Prompt/Purpose:** Prepare final project documentation,
+testing summaries and technical decision records.
+
+**AI Contribution:** Generated documentation drafts,
+architecture descriptions, technical comparisons,
+testing tables and limitation disclosures.
+
+**Material Used:**
+
+- README.md
+- Testing_Report.md
+- docs/Technical_Decision_Records.md
+- AI_Usage_Log.md
+- GitHub release description
+
+**Verification:** Documentation files were saved,
+committed and pushed to the project repository.
+
+**Git Commits:**
+
+- f69fee6
+- 985e13d
+- 57fac62
+
+**Review Requirement:** Technical rationales, test
+claims and implementation references must be checked
+against the actual project before submission.
+
+AI-generated explanations must not be presented
+as independently authored student reasoning.
+
+## 19. Responsible AI Usage and Student Review
+
+ChatGPT provided substantial implementation assistance,
+including generated source code, security rules,
+automated tests, debugging commands and documentation.
+
+The AI assistance was not limited to proofreading
+or general conceptual guidance.
+
+Verification evidence includes terminal output,
+application demonstrations, Firebase Console results,
+screenshots and Git commit history.
+
+The recorded automated test result is 184 passing
+tests with no reported Flutter analysis issues.
+
+Passing automated tests do not establish that every
+feature, security rule or integration is correct.
+
+The prompt descriptions in this document are
+summaries rather than verbatim conversation transcripts.
+
+### Student Reflection
+
+Complete the following using personal observations:
+
+- One AI-generated suggestion I accepted and why:
+- One AI-generated suggestion I changed and why:
+- One incorrect AI suggestion or implementation I fixed:
+- How I independently verified the correction:
+- One technical concept I can now explain independently:
+- One remaining limitation I would address next:
+
+## 20. References and Evidence
+
+- OpenAI ChatGPT: https://chatgpt.com/
+- Flutter documentation: https://docs.flutter.dev/
+- Firebase documentation: https://firebase.google.com/docs
+- Android documentation: https://developer.android.com/
+- GitHub documentation: https://docs.github.com/
+
+Project evidence:
+
+- [Source Repository](https://github.com/Samuel130527/focusnflow)
+- [Android Releases](https://github.com/Samuel130527/focusnflow/releases)
+- [Testing Report](Testing_Report.md)
+- [Technical Decision Records](docs/Technical_Decision_Records.md)
+
+## 21. Final AI Usage Summary
+
+AI assistance supported application development,
+backend implementation, debugging, automated testing
+and documentation throughout the project.
+
+The final submission distinguishes implemented
+functionality, observed verification results and
+remaining limitations.
+
+Additional AI assistance used for the final
+presentation and demonstration preparation will
+be recorded before submission.
