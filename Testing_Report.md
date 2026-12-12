@@ -210,3 +210,349 @@ The automated tests validate model logic rather than complete Firestore integrat
 - Cloud Functions business logic has not yet been implemented.
 - Production Cloud Functions deployment is pending.
 - Local unauthorized Firestore access tests remain pending.
+
+---
+
+## 12. Final Testing and Verification
+
+**Testing Period:** December 8–12, 2026
+
+This section supersedes the earlier interim testing results
+and pending implementation statuses.
+
+### 12.1 Final Testing Environment
+
+- Operating System: Windows 11
+- Flutter SDK: 3.47.2
+- Programming Language: Dart
+- Physical Android Device: V2312
+- Android Version: Android 15
+- Browser Testing: Google Chrome
+- Production Firebase Project: focusnflow-gsu-2026
+- Local Firebase Project: demo-focusnflow
+- Firebase Plan: Spark
+- Backend Testing: Firebase Emulator Suite
+- Java Runtime: Java 21
+- Version Control: Git and GitHub
+
+### 12.2 Final Automated Testing Results
+
+| Test Category | Tests Passed |
+|---|---:|
+| Application widget test | 1 |
+| Study Room model | 12 |
+| Study Group model | 16 |
+| Group Message model | 17 |
+| Study Session model | 32 |
+| Study Timer model | 22 |
+| Study Planner | 28 |
+| Availability Service | 10 |
+| Resource Recommendation Service | 12 |
+| Application Notification model | 17 |
+| Study Resource model | 17 |
+| Total | 184 |
+
+- Total tests executed: 184
+- Tests passed: 184
+- Tests failed: 0
+- Pass rate: 100%
+- Flutter static analysis: No issues found
+
+These results represent the recorded automated test suite.
+They do not establish complete integration test coverage.
+
+### 12.3 Transactional Study Session Scheduling
+
+Cloud Functions were implemented to provide server-side
+session creation, participant responses, revision,
+cancellation and scheduling conflict prevention.
+
+| Test Scenario | Result |
+|---|---|
+| Authenticated backend connection | Passed |
+| Unauthenticated backend request | Rejected correctly |
+| Valid session creation | Passed |
+| Same-group overlapping session | Rejected correctly |
+| Cross-group overlapping session | Rejected correctly |
+| Back-to-back sessions | Passed |
+| Invalid session duration | Rejected correctly |
+| Concurrent overlapping booking requests | One accepted, one rejected |
+| Conflicting participant acceptance | Rejected correctly |
+| Valid participant acceptance | Passed |
+| Participant decline | Passed |
+| Unauthorized session revision | Rejected correctly |
+| Conflicting session revision | Rejected correctly |
+| Valid session revision | Passed |
+| Outdated revision response | Rejected correctly |
+| Unauthorized cancellation | Rejected correctly |
+| Organizer cancellation | Passed |
+| Duplicate cancellation | Rejected correctly |
+| Acceptance of cancelled session | Rejected correctly |
+| Booking after cancellation | Passed |
+| Direct unauthorized session update | Rejected correctly |
+| Direct schedule lock access | Rejected correctly |
+
+The concurrent booking scenario was tested using two
+overlapping requests. One request succeeded and the
+other was rejected.
+
+This demonstrates the observed behavior for the tested
+scenario but does not establish correctness for every
+possible concurrent execution.
+
+Evidence:
+
+- [Backend scheduling](docs/screenshots/backend_scheduling_tests.png)
+- [Concurrent booking](docs/screenshots/backend_concurrent_booking.png)
+- [Firestore schedule lock](docs/screenshots/firestore_schedule_lock.png)
+- [Session revision](docs/screenshots/backend_session_revision_tests.png)
+- [Session cancellation](docs/screenshots/backend_session_cancellation_tests.png)
+- [Direct write security](docs/screenshots/backend_direct_write_security_tests.png)
+
+### 12.4 Synchronized Study Timer
+
+The timer uses a shared Firestore document and
+server-authoritative Cloud Functions.
+
+| Test Scenario | Result |
+|---|---|
+| Timer screen navigation | Passed |
+| Start study timer | Passed |
+| Countdown display | Passed |
+| Pause and resume | Manually checked |
+| Timer reset | Manually checked |
+| Study and break phase switching | Manually checked |
+| Duration configuration | Manually checked |
+| Shared timer observation | Manually checked |
+| Reopening a running timer | Manually checked |
+| Remaining-time calculation | Passed |
+| Expired timer calculation | Passed |
+| Automated timer model tests | 22/22 passed |
+
+Additional backend authorization, concurrent timer
+control and network interruption tests are required.
+
+Evidence:
+
+- [Running study timer](docs/screenshots/study_timer_running.png)
+
+### 12.5 Graduate AI Study Planner
+
+The planner compares deadline-first scheduling with
+alternative constraint-based scheduling heuristics.
+
+| Test Scenario | Result |
+|---|---|
+| Valid task scheduling | Passed |
+| Deadline constraints | Passed |
+| Availability constraints | Passed |
+| Overlapping study blocks | Passed |
+| Prerequisite ordering | Passed |
+| Missing prerequisites | Passed |
+| Circular dependencies | Passed |
+| Insufficient available time | Passed |
+| Difficulty-based recovery | Passed |
+| Unscheduled task reporting | Passed |
+| Baseline comparison | Passed |
+| Availability service tests | 10/10 passed |
+| Resource recommendation tests | 12/12 passed |
+| Planner automated tests | 28/28 passed |
+
+A constrained test scenario demonstrated that the
+deadline-first baseline scheduled one task while the
+selected alternative heuristic scheduled two tasks.
+
+This result demonstrates an improvement for that
+specific test case, not universal superiority.
+
+One recorded application demonstration scheduled
+three out of three tasks, with:
+
+- Total study duration: 270 minutes
+- Total recovery duration: 75 minutes
+- Peak daily workload: 195 minutes
+- Workload imbalance: 60 minutes
+- Scheduling overlaps: None
+
+The planner supports structured task information,
+deadlines, difficulty, prerequisites, availability,
+learning preferences and optional resources.
+
+Automatic syllabus extraction and learned behavioral
+prediction are not implemented.
+
+Recovery intervals represent nonmedical planning
+assumptions.
+
+Evidence:
+
+- [Planner evaluation results](docs/screenshots/ai_planner_results.png)
+- [Generated study schedule](docs/screenshots/ai_planner_schedule.png)
+
+### 12.6 Session Notifications
+
+Two Firestore-triggered Cloud Functions generate
+in-app notifications when study sessions are created
+or updated.
+
+| Test Scenario | Result |
+|---|---|
+| Session invitation notification | Passed |
+| Session confirmation notification | Passed |
+| Session revision notification | Passed |
+| Session cancellation notification | Passed |
+| Notification document creation | Passed |
+| Notification center display | Passed |
+| Unread notification badge | Passed |
+| Notification model tests | 17/17 passed |
+| Complete notification deep-link verification | Additional testing required |
+| Live FCM delivery | Additional testing required |
+
+The application implements generic FCM announcement
+topic subscriptions separately from private Firestore
+session notifications.
+
+Private session-specific push delivery is not implemented.
+
+### 12.7 Study Resource Sharing
+
+Firebase Storage integration supports group-based
+sharing of PDF and supported image files.
+
+| Test Scenario | Result |
+|---|---|
+| Storage Emulator initialization | Passed |
+| PDF file selection | Passed |
+| PDF upload | Passed |
+| Resource metadata creation | Passed |
+| Uploaded resource display | Passed |
+| File size validation | Automated tests passed |
+| Supported file type validation | Automated tests passed |
+| Resource model tests | 17/17 passed |
+| Complete download and image preview verification | Additional testing required |
+| Cross-account storage security verification | Additional testing required |
+
+The maximum supported upload size is 10 MB.
+
+Cloud Storage is tested locally because the project
+uses the Firebase Spark plan.
+
+### 12.8 Firebase Service Verification
+
+| Firebase Service | Final Status |
+|---|---|
+| Authentication | Email/password and Google Sign-In verified |
+| Cloud Firestore | Real-time application data verified |
+| Cloud Functions | Local emulator execution verified |
+| Cloud Storage | Local PDF upload verified |
+| Cloud Messaging | Implemented; live delivery pending |
+| Remote Config | Integrated; production feature visibility observed |
+| Analytics | Event instrumentation implemented; live event verification pending |
+| Crashlytics | Controlled Android test crash verified |
+
+Firestore composite indexes were configured and
+deployed successfully.
+
+Production query regression testing remains necessary.
+
+The controlled Crashlytics test crash was observed
+in the Firebase Console. Test crash controls are
+excluded from normal builds unless explicitly enabled.
+
+### 12.9 Android APK Testing
+
+Two separate Android application flavors were
+configured to distinguish production Firebase
+from local emulator functionality.
+
+| Test | Production APK | Demo APK |
+|---|---|---|
+| Release build | Passed | Passed |
+| Physical device installation | Passed | Passed |
+| Application startup | Passed | Passed |
+| Dashboard display | Passed | Passed |
+| GitHub Release upload | Passed | Passed |
+
+Application packages:
+
+- FocusNFlow-production.apk
+- FocusNFlow-demo.apk
+
+The production application connects to production
+Firebase services.
+
+The demo application requires a running Firebase
+Emulator Suite and USB port forwarding for the
+configured localhost connection.
+
+Both APKs use development signing.
+
+The production AI Planner card was observed hidden
+while the demo planner card was visible. Production
+feature visibility is controlled by Remote Config.
+The final enabled production state requires confirmation.
+
+Successful installation and dashboard display do not
+establish that every feature was retested in release mode.
+
+Download:
+
+https://github.com/Samuel130527/focusnflow/releases
+
+### 12.10 Security Verification
+
+Security testing included:
+
+- Authentication-based document access.
+- Owner-only profile access.
+- Operator-restricted room occupancy controls.
+- Group membership and capacity restrictions.
+- Member-only group messaging.
+- Unauthorized session modification rejection.
+- Backend-managed scheduling lock protection.
+- Session revision validation.
+- Resource file validation.
+
+The emulator configuration restricts direct client
+writes to backend-managed session and timer documents.
+
+The production scheduling fallback does not provide
+the same server-authoritative concurrency guarantees.
+
+### 12.11 Final Known Limitations
+
+- Cloud Functions and Storage are not deployed to
+  production under the selected Firebase Spark plan.
+- The demo APK requires a local backend.
+- Production scheduling has weaker concurrency
+  guarantees than the emulator backend.
+- Campus enrollment is not independently verified.
+- Offline message queuing is not implemented.
+- Comprehensive offline and concurrency testing
+  remains incomplete.
+- Live FCM and Analytics delivery require verification.
+- Automatic syllabus extraction is not implemented.
+- Personalized behavioral prediction is not implemented.
+- The study planner does not guarantee a global optimum.
+- Both APKs use development signing.
+- Node.js 20 was used during local development despite
+  the configured Node.js 24 Functions runtime.
+
+### 12.12 Final Conclusion
+
+FocusNFlow demonstrates a mobile academic productivity
+application integrating real-time study room discovery,
+course-based collaboration, study session coordination,
+synchronized timers, resource sharing, notifications
+and personalized constraint-based study planning.
+
+The recorded automated test suite passed all 184 tests,
+and Flutter static analysis reported no issues.
+
+Both Android release packages were successfully built,
+installed on a physical Android device and published
+through GitHub Releases.
+
+The project demonstrates the implemented functionality
+within the tested environments while documenting
+deployment, security and verification limitations.
