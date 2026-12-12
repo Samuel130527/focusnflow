@@ -1,4 +1,4 @@
-﻿{
+{
     "flutter":  {
                     "platforms":  {
                                       "android":  {
@@ -13,6 +13,8 @@
                                                                                      "projectId":  "focusnflow-gsu-2026",
                                                                                      "configurations":  {
                                                                                                             "android":  "1:800602238535:android:91c2883ef101dc63de0b62",
+                                                                                                            "ios":  "1:800602238535:ios:5afbd6ff13ad1ed7de0b62",
+                                                                                                            "macos":  "1:800602238535:ios:5afbd6ff13ad1ed7de0b62",
                                                                                                             "web":  "1:800602238535:web:3e0238753ef76b7ade0b62",
                                                                                                             "windows":  "1:800602238535:web:b9a5a1f9743d79a1de0b62"
                                                                                                         }
@@ -54,7 +56,8 @@
                                   }
                   },
     "firestore":  {
-                      "rules":  "firestore.rules"
+                      "rules":  "firestore.rules",
+                      "indexes":  "firestore.indexes.json"
                   },
     "storage":  {
                     "rules":  "storage.rules"

@@ -49,3 +49,12 @@ app.*.map.json
 
 # Local Firebase emulator data
 .firebase-emulator-backup/
+# Private credentials and signing keys
+.env
+.env.*
+!.env.example
+*serviceAccountKey*.json
+*service-account*.json
+*.jks
+*.keystore
+key.properties

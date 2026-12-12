@@ -6,6 +6,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/study_resource.dart';
 
+import 'dart:async';
+
+import 'analytics_service.dart';
+
 class StorageService {
   final _auth = FirebaseAuth.instance;
   final _firestore = FirebaseFirestore.instance;
@@ -96,6 +100,8 @@ class StorageService {
 
         rethrow;
       }
+
+      unawaited(AnalyticsService.instance.logResourceUploaded());
 
       onProgress(1);
     } finally {

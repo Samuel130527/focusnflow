@@ -9,6 +9,10 @@ import '../../services/my_schedule_service.dart';
 import '../../services/resource_recommendation_service.dart';
 import '../../models/planner_preferences.dart';
 
+import 'dart:async';
+
+import '../../services/analytics_service.dart';
+
 class StudyPlannerScreen extends StatefulWidget {
   const StudyPlannerScreen({super.key});
 
@@ -457,6 +461,13 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
       setState(() {
         _comparison = comparison;
       });
+
+      unawaited(
+        AnalyticsService.instance.logPlanGenerated(
+          taskCount: tasks.length,
+          scheduledCount: comparison.optimized.completedTasks,
+        ),
+      );
 
       _showMessage(
         'Plan generated using your current '

@@ -4,6 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/study_session.dart';
 
+import 'dart:async';
+
+import 'analytics_service.dart';
+
 class SessionService {
   static const bool _useBackend = bool.fromEnvironment(
     'USE_FIREBASE_EMULATORS',
@@ -167,7 +171,11 @@ class SessionService {
         'endTime': endTime.millisecondsSinceEpoch,
       });
 
-      return result['sessionId'] as String;
+      final sessionId = result['sessionId'] as String;
+
+      unawaited(AnalyticsService.instance.logSessionCreated());
+
+      return sessionId;
     }
 
     final userId = currentUserId;
@@ -211,6 +219,8 @@ class SessionService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+
+    unawaited(AnalyticsService.instance.logSessionCreated());
 
     return sessionRef.id;
   }

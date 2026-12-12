@@ -25,8 +25,14 @@ class NotificationService {
         .collection('notifications');
   }
 
-  Stream<List<AppNotification>> watchNotifications() {
-    return _notifications
+  Stream<List<AppNotification>> watchNotifications({bool unreadOnly = false}) {
+    Query<Map<String, dynamic>> query = _notifications;
+
+    if (unreadOnly) {
+      query = query.where('isRead', isEqualTo: false);
+    }
+
+    return query
         .orderBy('createdAt', descending: true)
         .limit(100)
         .snapshots()

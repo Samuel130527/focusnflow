@@ -3,6 +3,10 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/study_timer.dart';
 
+import 'dart:async';
+
+import 'analytics_service.dart';
+
 class TimerService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -64,6 +68,9 @@ class TimerService {
         _clock
           ..reset()
           ..start();
+      }
+      if (action == 'start' && data['phase'] == 'study') {
+        unawaited(AnalyticsService.instance.logTimerStarted());
       }
     } on FirebaseFunctionsException catch (error) {
       throw Exception(error.message ?? 'Timer operation failed.');

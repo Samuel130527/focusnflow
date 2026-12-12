@@ -14,7 +14,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _service = NotificationService();
 
-  late final Stream<List<AppNotification>> _notificationStream;
+  late Stream<List<AppNotification>> _notificationStream;
 
   bool _busy = false;
   bool _unreadOnly = false;
@@ -24,6 +24,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     super.initState();
 
     _notificationStream = _service.watchNotifications();
+  }
+
+  void _changeFilter(bool unreadOnly) {
+    if (_unreadOnly == unreadOnly) return;
+
+    setState(() {
+      _unreadOnly = unreadOnly;
+
+      _notificationStream = _service.watchNotifications(unreadOnly: unreadOnly);
+    });
   }
 
   void _showMessage(String message) {
@@ -219,7 +229,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             return const Center(child: Text('Unable to load notifications.'));
           }
 
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting ||
+              !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
@@ -262,17 +273,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ChoiceChip(
                                 label: const Text('All'),
                                 selected: !_unreadOnly,
-                                onSelected: (_) {
-                                  setState(() => _unreadOnly = false);
-                                },
+                                onSelected: (_) => _changeFilter(false),
                               ),
                               const SizedBox(width: 8),
                               ChoiceChip(
                                 label: const Text('Unread'),
                                 selected: _unreadOnly,
-                                onSelected: (_) {
-                                  setState(() => _unreadOnly = true);
-                                },
+                                onSelected: (_) => _changeFilter(true),
                               ),
                             ],
                           ),

@@ -7,6 +7,7 @@ import '../messages/group_chat_screen.dart';
 import '../sessions/study_sessions_screen.dart';
 import '../timer/study_timer_screen.dart';
 import '../resources/study_resources_screen.dart';
+import '../../services/remote_config_service.dart';
 
 class GroupDetailsScreen extends StatefulWidget {
   final String groupId;
@@ -367,7 +368,10 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
 
           const SizedBox(height: 24),
         ],
-        if (group.isActive && group.hasValidMembership && isMember) ...[
+        if (group.isActive &&
+            group.hasValidMembership &&
+            isMember &&
+            RemoteConfigService.instance.resourcesEnabled) ...[
           const SizedBox(height: 16),
 
           FilledButton.icon(

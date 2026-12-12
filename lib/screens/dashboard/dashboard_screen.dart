@@ -12,6 +12,8 @@ import '../timer/timer_groups_screen.dart';
 import '../schedule/my_schedule_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/push_notification_button.dart';
+import '../../services/remote_config_service.dart';
+import '../../services/crashlytics_service.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -21,6 +23,7 @@ class DashboardScreen extends StatelessWidget {
     final authService = AuthService();
     final user = authService.currentUser;
     final name = user?.displayName ?? 'Student';
+    final remoteConfig = RemoteConfigService.instance;
 
     return Scaffold(
       appBar: AppBar(
@@ -29,6 +32,35 @@ class DashboardScreen extends StatelessWidget {
           // Real-time notification bell.
           if (user != null) _NotificationBell(key: ValueKey(user.uid)),
           if (user != null) const PushNotificationButton(),
+
+          if (CrashlyticsService.instance.canTestCrash)
+            PopupMenuButton<String>(
+              tooltip: 'Crashlytics Testing',
+              icon: const Icon(Icons.bug_report_outlined),
+              onSelected: (value) async {
+                if (value == 'nonfatal') {
+                  await CrashlyticsService.instance.recordTestError();
+
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Test error recorded.')),
+                  );
+                } else if (value == 'crash') {
+                  CrashlyticsService.instance.triggerTestCrash();
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'nonfatal',
+                  child: Text('Record Test Error'),
+                ),
+                PopupMenuItem(
+                  value: 'crash',
+                  child: Text('Trigger Test Crash'),
+                ),
+              ],
+            ),
 
           // Sign out.
           IconButton(
@@ -57,9 +89,9 @@ class DashboardScreen extends StatelessWidget {
 
               const SizedBox(height: 8),
 
-              const Text(
-                'Make today productive.',
-                style: TextStyle(fontSize: 16),
+              Text(
+                remoteConfig.announcementMessage,
+                style: const TextStyle(fontSize: 16),
               ),
 
               const SizedBox(height: 24),
@@ -107,25 +139,32 @@ class DashboardScreen extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                children: const [
-                  _FeatureCard(
+                children: [
+                  const _FeatureCard(
                     icon: Icons.meeting_room_outlined,
                     title: 'Study Rooms',
                   ),
-                  _FeatureCard(
+                  const _FeatureCard(
                     icon: Icons.groups_outlined,
                     title: 'Study Groups',
                   ),
-                  _FeatureCard(
+                  const _FeatureCard(
                     icon: Icons.timer_outlined,
                     title: 'Focus Timer',
                   ),
-                  _FeatureCard(icon: Icons.auto_awesome, title: 'AI Planner'),
-                  _FeatureCard(
+                  if (remoteConfig.plannerEnabled)
+                    const _FeatureCard(
+                      icon: Icons.auto_awesome,
+                      title: 'AI Planner',
+                    ),
+                  const _FeatureCard(
                     icon: Icons.calendar_month_outlined,
                     title: 'My Schedule',
                   ),
-                  _FeatureCard(icon: Icons.person_outline, title: 'My Profile'),
+                  const _FeatureCard(
+                    icon: Icons.person_outline,
+                    title: 'My Profile',
+                  ),
                 ],
               ),
             ],

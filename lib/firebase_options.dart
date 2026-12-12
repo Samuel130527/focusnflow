@@ -23,15 +23,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
         return windows;
       case TargetPlatform.linux:
@@ -53,6 +47,7 @@ class DefaultFirebaseOptions {
     projectId: 'focusnflow-gsu-2026',
     authDomain: 'focusnflow-gsu-2026.firebaseapp.com',
     storageBucket: 'focusnflow-gsu-2026.firebasestorage.app',
+    measurementId: 'G-MMDTKVNWKM',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -70,5 +65,25 @@ class DefaultFirebaseOptions {
     projectId: 'focusnflow-gsu-2026',
     authDomain: 'focusnflow-gsu-2026.firebaseapp.com',
     storageBucket: 'focusnflow-gsu-2026.firebasestorage.app',
+    measurementId: 'G-B3NQBBBNZY',
+  );
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyCJYkUsW48dd9XCW3sfoy1qtAQBXTmMky4',
+    appId: '1:800602238535:ios:5afbd6ff13ad1ed7de0b62',
+    messagingSenderId: '800602238535',
+    projectId: 'focusnflow-gsu-2026',
+    storageBucket: 'focusnflow-gsu-2026.firebasestorage.app',
+    iosClientId: '800602238535-5m4ha0fsr0qberq9dfrjac8sio4eacji.apps.googleusercontent.com',
+    iosBundleId: 'com.example.focusnflow',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyCJYkUsW48dd9XCW3sfoy1qtAQBXTmMky4',
+    appId: '1:800602238535:ios:5afbd6ff13ad1ed7de0b62',
+    messagingSenderId: '800602238535',
+    projectId: 'focusnflow-gsu-2026',
+    storageBucket: 'focusnflow-gsu-2026.firebasestorage.app',
+    iosClientId: '800602238535-5m4ha0fsr0qberq9dfrjac8sio4eacji.apps.googleusercontent.com',
+    iosBundleId: 'com.example.focusnflow',
   );
 }

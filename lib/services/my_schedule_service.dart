@@ -32,6 +32,7 @@ class MyScheduleService {
     final groups = await firestore
         .collection('study_groups')
         .where('memberIds', arrayContains: userId)
+        .where('isActive', isEqualTo: true)
         .get(const GetOptions(source: Source.server));
 
     final busyPeriods = <AvailabilityWindow>[];
@@ -47,6 +48,7 @@ class MyScheduleService {
 
       final snapshot = await document.reference
           .collection('sessions')
+          .where('acceptedIds', arrayContains: userId)
           .where('startTime', isLessThan: Timestamp.fromDate(until))
           .get(const GetOptions(source: Source.server));
 

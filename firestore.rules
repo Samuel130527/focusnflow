@@ -4,6 +4,89 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+
+// Shared study timer.
+match /study_groups/{groupId}/timers/{timerId} {
+
+  function canReadTimer() {
+    let groupPath =
+      /databases/$(database)/documents/study_groups/$(groupId);
+
+    return request.auth != null
+      && exists(groupPath)
+      && get(groupPath).data.isActive == true
+      && request.auth.uid in get(groupPath).data.memberIds;
+  }
+
+  allow read: if timerId == 'shared'
+    && canReadTimer();
+
+  allow create, update, delete: if false;
+}
+
+
+
+// Private student study tasks.
+match /users/{userId}/study_tasks/{taskId} {
+
+  function isTaskOwner() {
+    return request.auth != null
+      && request.auth.uid == userId;
+  }
+
+  function validTask(data) {
+    return data.keys().hasAll([
+        'id',
+        'title',
+        'courseCode',
+        'deadline',
+        'estimatedMinutes',
+        'difficulty',
+        'prerequisiteIds',
+        'resource',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'title',
+        'courseCode',
+        'deadline',
+        'estimatedMinutes',
+        'difficulty',
+        'prerequisiteIds',
+        'resource',
+        'updatedAt'
+      ])
+      && data.id == taskId
+      && data.title is string
+      && data.title.size() > 0
+      && data.title.size() <= 150
+      && data.courseCode is string
+      && data.courseCode.size() > 0
+      && data.courseCode.size() <= 20
+      && data.deadline is int
+      && data.deadline > 0
+      && data.estimatedMinutes is int
+      && data.estimatedMinutes >= 1
+      && data.estimatedMinutes <= 1440
+      && data.difficulty is int
+      && data.difficulty >= 1
+      && data.difficulty <= 3
+      && data.prerequisiteIds is list
+      && data.prerequisiteIds.size() <= 20
+      && !(taskId in data.prerequisiteIds)
+      && data.resource is string
+      && data.resource.size() <= 1000
+      && data.updatedAt == request.time;
+  }
+
+  allow read, delete: if isTaskOwner();
+
+  allow create, update: if isTaskOwner()
+    && validTask(request.resource.data);
+}
+
+
     match /study_groups/{groupId}/resources/{resourceId} {
 
   function isResourceMember() {

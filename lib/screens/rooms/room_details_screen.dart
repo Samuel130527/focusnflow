@@ -6,6 +6,7 @@ import '../../models/study_room.dart';
 import '../../services/room_service.dart';
 import '../../services/occupancy_service.dart';
 import '../../app/app_theme.dart';
+import '../../services/analytics_service.dart';
 
 class RoomDetailsScreen extends StatefulWidget {
   final String roomId;
@@ -31,7 +32,17 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
   void initState() {
     super.initState();
 
-    _roomStream = RoomService().watchRoom(widget.roomId);
+    bool hasLoggedView = false;
+
+    _roomStream = RoomService().watchRoom(widget.roomId).map((room) {
+      if (room != null && !hasLoggedView) {
+        hasLoggedView = true;
+
+        unawaited(AnalyticsService.instance.logRoomView());
+      }
+
+      return room;
+    });
 
     _operatorFuture = _occupancyService.isOperator();
 

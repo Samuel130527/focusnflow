@@ -11,6 +11,10 @@ import 'services/push_notification_service.dart';
 
 import 'package:firebase_storage/firebase_storage.dart';
 
+import 'services/remote_config_service.dart';
+import 'services/analytics_service.dart';
+import 'services/crashlytics_service.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -55,7 +59,10 @@ Future<void> main() async {
     debugPrint('FocusNFlow: Production Firebase mode enabled.');
   }
 
+  await CrashlyticsService.instance.initialize();
   await PushNotificationService.instance.initialize();
+  await RemoteConfigService.instance.initialize();
+  await AnalyticsService.instance.initialize();
 
   runApp(const FocusNFlowApp());
 }

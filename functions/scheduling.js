@@ -129,6 +129,7 @@ async function checkScheduleConflict({
   const groups = await transaction.get(
     db.collection("study_groups")
       .where("memberIds", "array-contains", userId)
+      .where("isActive", "==", true)
   );
 
   for (const groupDoc of groups.docs) {
@@ -138,6 +139,7 @@ async function checkScheduleConflict({
 
     const sessions = await transaction.get(
       groupDoc.ref.collection("sessions")
+        .where("acceptedIds", "array-contains", userId)
         .where("startTime", "<", endTime)
     );
 

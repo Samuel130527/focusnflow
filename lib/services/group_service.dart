@@ -3,6 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/study_group.dart';
 
+import 'dart:async';
+
+import 'analytics_service.dart';
+
 class GroupService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -82,6 +86,7 @@ class GroupService {
 
     return _groups
         .where('memberIds', arrayContains: userId)
+        .where('isActive', isEqualTo: true)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
@@ -138,6 +143,8 @@ class GroupService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
+
+    unawaited(AnalyticsService.instance.logGroupJoin());
   }
 
   // Leave a study group.

@@ -1,4 +1,4 @@
-﻿{
+{
     "flutter":  {
                     "platforms":  {
                                       "android":  {
@@ -54,7 +54,8 @@
                                   }
                   },
     "firestore":  {
-                      "rules":  "firestore.emulator.rules"
+                      "rules":  "firestore.emulator.rules",
+                      "indexes":  "firestore.indexes.json"
                   },
     "storage":  {
                     "rules":  "storage.emulator.rules"
