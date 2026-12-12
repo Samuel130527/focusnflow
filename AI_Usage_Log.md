@@ -618,3 +618,44 @@ remaining limitations.
 Additional AI assistance used for the final
 presentation and demonstration preparation will
 be recorded before submission.
+
+## 22. AI-Assisted Final Presentation and Demonstration Preparation
+
+**Date:** December 12, 2026
+
+**AI Tool:** OpenAI ChatGPT
+
+**Purpose:** Final presentation design, speaker notes, demonstration preparation, and submission guidance.
+
+### AI Assistance Used
+
+ChatGPT was used to assist with:
+
+- Designing a professional 19-slide PowerPoint presentation.
+- Organizing project objectives, system architecture, Firebase integration, and technical challenges.
+- Preparing speaking notes for the final video presentation.
+- Structuring the graduate-level FOC-G1, FOC-G2, and GR-04 explanations.
+- Presenting previously recorded testing results and AI planner evaluation metrics.
+- Identifying appropriate application screenshots for the presentation.
+- Preparing the final submission checklist and README deliverable links.
+
+### Student Contribution and Verification
+
+I inserted actual application screenshots into the PowerPoint, recorded the final presentation, uploaded the video to YouTube, and updated the GitHub repository with the final deliverables.
+
+The presentation was prepared using the existing project implementation, documented testing results, and available Firebase verification evidence.
+
+### Limitations and Responsible AI Use
+
+AI-generated presentation content and speaker notes were used as preparation assistance. They do not constitute independent evidence of application functionality.
+
+The project documentation distinguishes locally tested Firebase functionality from production deployment. Unverified functionality and deployment limitations remain documented rather than being presented as successful results.
+
+### Final Deliverables
+
+- Presentation: `docs/FocusNFlow_Final_Presentation.pptx`
+- Video: https://youtu.be/sd9n3ApHecY
+- Repository: https://github.com/Samuel130527/focusnflow
+
+
+The final project includes AI-assisted development, documentation, and presentation preparation, with the student responsible for reviewing the implementation, verifying results, and explaining technical decisions.
