@@ -603,6 +603,7 @@ documented separately.
 - [Android APK Downloads](https://github.com/Samuel130527/focusnflow/releases)
 - [Testing Report](Testing_Report.md)
 - [AI Usage Log](AI_Usage_Log.md)
+- [Technical Decision Records](docs/Technical_Decision_Records.md)
 - Final Presentation: Link to be added
 - Demonstration Video: Link to be added
 
