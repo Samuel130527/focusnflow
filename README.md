@@ -604,8 +604,8 @@ documented separately.
 - [Testing Report](Testing_Report.md)
 - [AI Usage Log](AI_Usage_Log.md)
 - [Technical Decision Records](docs/Technical_Decision_Records.md)
-- Final Presentation: Link to be added
-- Demonstration Video: Link to be added
+- [Final PowerPoint Presentation](docs/FocusNFlow_Final_Presentation.pptx)
+- [Final Demonstration Video](https://youtu.be/sd9n3ApHecY)
 
 ## 21. Acknowledgments
 
