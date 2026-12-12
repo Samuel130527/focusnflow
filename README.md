@@ -1,13 +1,13 @@
-
-# FocusNFlow — Campus Study Organizer
+﻿
+# FocusNFlow â€” Campus Study Organizer
 
 ## Georgia State University
 
-**Course:** CSC6222 – Mobile Application Development  
-**Project:** Final Project – Project 2  
-**Student:** Samuel Raju Parisa  
-**Development Type:** Individual Graduate Project  
-**Version:** 1.0.0  
+**Course:** CSC6222 â€“ Mobile Application Development
+**Project:** Final Project â€“ Project 2
+**Student:** Samuel Raju Parisa
+**Development Type:** Individual Graduate Project
+**Version:** 1.0.0
 **Semester:** Fall 2026
 
 ---
@@ -110,36 +110,36 @@ ownership, membership, and operator permissions.
 
 ```text
 focusnflow/
-├── android/
-│   └── app/src/
-│       ├── production/
-│       └── demo/
-├── lib/
-│   ├── app/
-│   ├── models/
-│   ├── screens/
-│   ├── services/
-│   ├── firebase_options.dart
-│   └── main.dart
-├── functions/
-│   ├── index.js
-│   ├── scheduling.js
-│   ├── timer.js
-│   └── notifications.js
-├── test/
-├── docs/
-│   └── screenshots/
-├── firebase.json
-├── firebase.emulator.json
-├── firestore.rules
-├── firestore.emulator.rules
-├── firestore.indexes.json
-├── storage.rules
-├── storage.emulator.rules
-├── pubspec.yaml
-├── Testing_Report.md
-├── AI_Usage_Log.md
-└── README.md
+â”œâ”€â”€ android/
+â”‚   â””â”€â”€ app/src/
+â”‚       â”œâ”€â”€ production/
+â”‚       â””â”€â”€ demo/
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ models/
+â”‚   â”œâ”€â”€ screens/
+â”‚   â”œâ”€â”€ services/
+â”‚   â”œâ”€â”€ firebase_options.dart
+â”‚   â””â”€â”€ main.dart
+â”œâ”€â”€ functions/
+â”‚   â”œâ”€â”€ index.js
+â”‚   â”œâ”€â”€ scheduling.js
+â”‚   â”œâ”€â”€ timer.js
+â”‚   â””â”€â”€ notifications.js
+â”œâ”€â”€ test/
+â”œâ”€â”€ docs/
+â”‚   â””â”€â”€ screenshots/
+â”œâ”€â”€ firebase.json
+â”œâ”€â”€ firebase.emulator.json
+â”œâ”€â”€ firestore.rules
+â”œâ”€â”€ firestore.emulator.rules
+â”œâ”€â”€ firestore.indexes.json
+â”œâ”€â”€ storage.rules
+â”œâ”€â”€ storage.emulator.rules
+â”œâ”€â”€ pubspec.yaml
+â”œâ”€â”€ Testing_Report.md
+â”œâ”€â”€ AI_Usage_Log.md
+â””â”€â”€ README.md
 ```
 
 ## 8. Firebase Integration
@@ -258,7 +258,7 @@ and estimated server clock offsets.
 
 The timer backend is available in the emulator environment.
 
-## 11. Graduate Extension — Personalized AI Study Planner
+## 11. Graduate Extension â€” Personalized AI Study Planner
 
 The AI Planner implements deterministic constraint-based
 heuristic scheduling rather than a generative AI model.
@@ -612,7 +612,7 @@ Georgia State University
 
 Department of Computer Science
 
-Mobile Application Development – CSC6222
+Mobile Application Development â€“ CSC6222
 
 Developed as an individual graduate-level academic project
 during Fall 2026.
