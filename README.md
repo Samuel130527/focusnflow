@@ -606,7 +606,8 @@ documented separately.
 - [Technical Decision Records](docs/Technical_Decision_Records.md)
 - [Final PowerPoint Presentation](docs/FocusNFlow_Final_Presentation.pptx)
 - [Final Demonstration Video](https://youtu.be/sd9n3ApHecY)
-- [Individual Signed Statement](docs/Signed_Statement.pdf)
+- [Individual Signed Statement](docs/SIGNED_STATEMENT.pdf)
+- [Original Project Proposal](docs/FocusNFlow_GRAD_S03_Proposal.docx)
 
 ## 21. Acknowledgments
 
